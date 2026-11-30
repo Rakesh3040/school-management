@@ -1,0 +1,53 @@
+<div class="shell" [class.open]="open()">
+  <aside class="side" aria-label="Main navigation">
+    <a class="brand" routerLink="/dashboard">
+      <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#EAF1F8"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="#173A63"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="#5B86B3"/></svg>
+      <span>School<br />Management</span>
+    </a>
+    <nav>
+      @for (n of nav(); track n.path) {
+        <a [routerLink]="n.path" routerLinkActive="active"><app-icon [name]="n.icon" [size]="19" /><span>{{ n.label }}</span></a>
+      }
+    </nav>
+  </aside>
+  <div class="scrim" (click)="open.set(false)"></div>
+
+  <div class="main">
+    <header class="top no-print">
+      <button class="icon-btn menu" type="button" (click)="open.set(!open())" aria-label="Open menu"><app-icon name="menu" /></button>
+      @if (canSearch()) {
+        <form class="search" (submit)="$event.preventDefault(); search(q.value)">
+          <app-icon name="search" [size]="17" />
+          <input #q type="search" placeholder="Search students" aria-label="Search students" />
+        </form>
+      }
+      <span class="spacer"></span>
+      @if (auth.role() === 'PARENT' && kids.children().length) {
+        <label class="child">
+          <span class="muted-on-navy">Child</span>
+          <select [value]="kids.selectedId()" (change)="pickChild($any($event.target).value)" aria-label="Select child">
+            @for (c of kids.children(); track c.studentId) { <option [value]="c.studentId" [selected]="c.studentId === kids.selectedId()">{{ c.name }}</option> }
+          </select>
+        </label>
+      }
+      <a class="icon-btn" routerLink="/notifications" aria-label="Notifications">
+        <app-icon name="bell" />
+        @if (unread() > 0) { <span class="dot">{{ unread() > 9 ? '9+' : unread() }}</span> }
+      </a>
+      <div class="user">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="who"><strong>{{ auth.user()?.name }}</strong><small>{{ auth.role()?.toLowerCase() }}</small></span>
+      </div>
+      <button class="icon-btn" type="button" (click)="logout()" aria-label="Sign out" title="Sign out"><app-icon name="logout" /></button>
+    </header>
+
+    <main class="content"><router-outlet /></main>
+
+    <nav class="bottom no-print" aria-label="Quick navigation">
+      @for (n of bottom(); track n.path) {
+        <a [routerLink]="n.path" routerLinkActive="active"><app-icon [name]="n.icon" [size]="22" /><span>{{ n.label }}</span></a>
+      }
+      <button type="button" (click)="open.set(true)"><app-icon name="menu" [size]="22" /><span>More</span></button>
+    </nav>
+  </div>
+</div>

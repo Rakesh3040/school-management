@@ -1,0 +1,11 @@
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; padding: 12px; }
+.search { position: relative; flex: 1 1 260px; }
+.search app-icon { position: absolute; left: 12px; top: 11px; color: var(--text-2); }
+.search .input { padding-left: 38px; }
+.filter { flex: 0 1 180px; width: auto; }
+.dim { opacity: .65; transition: opacity .15s; }
+.list-cards { padding: 4px 12px; }
+.rec { padding: 14px 4px; border-top: 1px solid var(--border); display: grid; gap: 6px; }
+.rec:first-child { border-top: 0; }
+.kv { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
+.rec-actions { margin-top: 6px; }

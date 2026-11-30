@@ -1,0 +1,141 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>{{ cfg.title }}</h1>
+      @if (cfg.subtitle) { <p class="muted">{{ cfg.subtitle }}</p> }
+    </div>
+    <div class="row">
+      @for (l of headerLinks(); track l.to) { <a class="btn" [routerLink]="l.to">{{ l.label }}</a> }
+      @if (can('create')) { <button class="btn primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Add {{ cfg.entity.toLowerCase() }}</button> }
+    </div>
+  </header>
+
+  @if (cfg.search || cfg.filters?.length) {
+    <section class="card toolbar">
+      @if (cfg.search) {
+        <div class="search"><app-icon name="search" [size]="18" />
+          <input class="input" type="search" [formControl]="searchCtl" [placeholder]="cfg.search" [attr.aria-label]="cfg.search" />
+        </div>
+      }
+      @for (f of cfg.filters ?? []; track f.key) {
+        <select class="input filter" [attr.aria-label]="f.label" (change)="setFilter(f, $any($event.target).value)">
+          <option value="">{{ f.label }}</option>
+          @for (c of filterChoices(f); track c.value) { <option [value]="c.value" [selected]="filterValues()[f.key] === c.value">{{ c.label }}</option> }
+        </select>
+      }
+    </section>
+  }
+
+  <section class="card flush" [class.dim]="loading()">
+    <div class="table-wrap cardify table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            @for (col of cfg.columns; track col.key) {
+              <th [class.sortable]="!!col.sort" (click)="toggleSort(col)" [attr.aria-sort]="sort()?.key === col.sort ? (sort()?.dir === 'asc' ? 'ascending' : 'descending') : null">{{ col.label }}{{ sortMark(col) }}</th>
+            }
+            @if (hasRowActions()) { <th class="right">Actions</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id ?? $index) {
+            <tr>
+              @for (col of cfg.columns; track col.key; let first = $first) {
+                <td>
+                  @switch (col.type) {
+                    @case ('badge') { <app-badge [value]="cell(row, col)" /> }
+                    @case ('date') { {{ cell(row, col) | date: 'd MMM y' }} }
+                    @case ('datetime') { {{ cell(row, col) | date: 'd MMM y, h:mm a' }} }
+                    @case ('money') { {{ cell(row, col) | number: '1.0-2' }} }
+                    @default {
+                      @if (first && cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }
+                    }
+                  }
+                </td>
+              }
+              @if (hasRowActions()) {
+                <td class="actions">
+                  @for (a of rowActions(row); track a.label) { <button class="btn sm" [class.danger]="a.danger" (click)="a.run(row, ctx())">{{ a.label }}</button> }
+                  @if (can('edit')) { <button class="btn sm" (click)="openEdit(row)">Edit</button> }
+                  @if (can('remove')) { <button class="btn sm danger" (click)="remove(row)">Delete</button> }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="cfg.columns.length + 1" class="empty">{{ loading() ? 'Loading…' : (cfg.emptyText ?? 'Nothing here yet.') }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- phones: one card per record instead of a wide table -->
+    <div class="cards-only list-cards">
+      @for (row of rows(); track row.id ?? $index) {
+        <article class="rec">
+          @for (col of cfg.columns; track col.key; let first = $first) {
+            @if (first) {
+              <h3>@if (cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }</h3>
+            } @else {
+              <div class="kv"><span class="muted">{{ col.label }}</span>
+                <span>@switch (col.type) {
+                  @case ('badge') { <app-badge [value]="cell(row, col)" /> }
+                  @case ('date') { {{ cell(row, col) | date: 'd MMM y' }} }
+                  @case ('datetime') { {{ cell(row, col) | date: 'd MMM y, h:mm a' }} }
+                  @case ('money') { {{ cell(row, col) | number: '1.0-2' }} }
+                  @default { {{ cell(row, col) }} }
+                }</span></div>
+            }
+          }
+          @if (hasRowActions()) {
+            <div class="row rec-actions">
+              @for (a of rowActions(row); track a.label) { <button class="btn sm" [class.danger]="a.danger" (click)="a.run(row, ctx())">{{ a.label }}</button> }
+              @if (can('edit')) { <button class="btn sm" (click)="openEdit(row)">Edit</button> }
+              @if (can('remove')) { <button class="btn sm danger" (click)="remove(row)">Delete</button> }
+            </div>
+          }
+        </article>
+      } @empty {
+        <p class="empty">{{ loading() ? 'Loading…' : (cfg.emptyText ?? 'Nothing here yet.') }}</p>
+      }
+    </div>
+
+    @if (cfg.paged !== false) {
+      <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="totalPages()"
+        (pageChange)="page.set($event); load()" (sizeChange)="size.set($event); page.set(0); load()" />
+    }
+  </section>
+</div>
+
+@if (formOpen()) {
+  <app-modal [title]="(editing() ? 'Edit ' : 'Add ') + cfg.entity.toLowerCase()" [wide]="cfg.fields.length > 8" (closed)="formOpen.set(false)">
+    <form [formGroup]="form" (ngSubmit)="save()" id="crud-form" novalidate>
+      <div class="form-grid">
+        @for (f of cfg.fields; track f.key) {
+          <div class="field" [class.full]="f.full || f.type === 'textarea'">
+            @if (f.type === 'checkbox') {
+              <label class="check"><input type="checkbox" [formControlName]="f.key" /> {{ f.label }}</label>
+            } @else {
+              <label [attr.for]="'f-' + f.key">{{ f.label }}@if (f.required) { <span aria-hidden="true"> *</span> }</label>
+              @switch (f.type) {
+                @case ('select') {
+                  <select class="input" [id]="'f-' + f.key" [formControlName]="f.key" [class.invalid]="invalid(f)">
+                    <option [ngValue]="null">Select…</option>
+                    @for (c of fieldChoices(f); track c.value) { <option [ngValue]="c.value">{{ c.label }}</option> }
+                  </select>
+                }
+                @case ('textarea') { <textarea class="input" [id]="'f-' + f.key" [formControlName]="f.key" [class.invalid]="invalid(f)"></textarea> }
+                @default { <input class="input" [id]="'f-' + f.key" [type]="f.type ?? 'text'" [formControlName]="f.key" [class.invalid]="invalid(f)" [attr.min]="f.min" [attr.max]="f.max" /> }
+              }
+            }
+            @if (invalid(f)) { <span class="error-text">{{ form.controls[f.key].errors?.['email'] ? 'Enter a valid email' : form.controls[f.key].errors?.['pattern'] ? 'Invalid format' : 'This field is required' }}</span> }
+            @if (f.help) { <span class="muted small">{{ f.help }}</span> }
+          </div>
+        }
+      </div>
+    </form>
+    <ng-container footer>
+      <button class="btn" type="button" (click)="formOpen.set(false)">Cancel</button>
+      <button class="btn primary" type="submit" form="crud-form" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </ng-container>
+  </app-modal>
+}

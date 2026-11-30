@@ -1,0 +1,36 @@
+# Local / demo stack:  docker compose up --build   ->  http://localhost:8081   (admin / Admin@123)
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: school_mgmt
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes: [dbdata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-root}"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://db:3306/school_mgmt?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random string of 64+ characters}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      SEED_STUDENTS: ${SEED_STUDENTS:-300}
+      CORS_ORIGINS: http://localhost:8081
+    volumes: [uploads:/app/uploads]
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["8081:80"]
+
+volumes:
+  dbdata:
+  uploads:
