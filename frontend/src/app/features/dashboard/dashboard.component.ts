@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { ChildrenService } from '../../core/children.service';
 import { BadgeComponent } from '../../shared/badge.component';
 import { BarChartComponent, LineChartComponent } from '../../shared/charts.component';
+import { IconComponent } from '../../shared/icon.component';
 import { ProfilePhotoComponent } from '../../shared/profile-photo.component';
 import { dayLabel, hm, inr } from '../../shared/format';
 
@@ -16,7 +17,7 @@ interface TeacherDashboardScope {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, RouterLink, BadgeComponent, BarChartComponent, LineChartComponent, ProfilePhotoComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, BadgeComponent, BarChartComponent, LineChartComponent, IconComponent, ProfilePhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -34,18 +35,18 @@ interface TeacherDashboardScope {
 
           @case ('ADMIN') {
             <div class="grid c4">
-              <div class="card stat"><span class="label">Total students</span><span class="value">{{ d.totalStudents | number }}</span></div>
-              <div class="card stat"><span class="label">Total teachers</span><span class="value">{{ d.totalTeachers | number }}</span></div>
-              <div class="card stat"><span class="label">Total parents</span><span class="value">{{ d.totalParents | number }}</span></div>
-              <div class="card stat"><span class="label">Total classes</span><span class="value">{{ d.totalClasses | number }}</span></div>
+              <div class="card stat"><app-icon class="stat-icon blue" name="users" [size]="20" /><span class="label">Total students</span><span class="value">{{ d.totalStudents | number }}</span><span class="hint">Enrolled learners</span></div>
+              <div class="card stat"><app-icon class="stat-icon violet" name="briefcase" [size]="20" /><span class="label">Total teachers</span><span class="value">{{ d.totalTeachers | number }}</span><span class="hint">Teaching staff</span></div>
+              <div class="card stat"><app-icon class="stat-icon amber" name="heart" [size]="20" /><span class="label">Total parents</span><span class="value">{{ d.totalParents | number }}</span><span class="hint">Connected families</span></div>
+              <div class="card stat"><app-icon class="stat-icon teal" name="grid" [size]="20" /><span class="label">Total classes</span><span class="value">{{ d.totalClasses | number }}</span><span class="hint">Active class groups</span></div>
             </div>
             <div class="grid c4 gap-top">
-              <div class="card stat"><span class="label">Student attendance today</span>
+              <div class="card stat"><app-icon class="stat-icon teal" name="sun" [size]="20" /><span class="label">Student attendance today</span>
                 <span class="value">{{ d.attendanceTodayPercent === null ? '—' : d.attendanceTodayPercent + '%' }}</span>
                 <span class="hint">{{ d.attendanceTodayPercent === null ? 'Not marked yet' : 'Present, late and half days' }}</span></div>
-              <div class="card stat"><span class="label">Fees pending</span><span class="value">{{ inr(d.feeCollection.pending) }}</span><span class="hint">of {{ inr(d.feeCollection.billed) }} billed</span></div>
-              <a class="card stat link" routerLink="/leave"><span class="label">Leave requests waiting</span><span class="value">{{ d.pendingLeaves }}</span><span class="hint">Review</span></a>
-              <div class="card stat"><span class="label">Assignments submitted (30 days)</span><span class="value">{{ d.assignmentCompletion?.submitted ?? 0 | number }}</span></div>
+              <div class="card stat"><app-icon class="stat-icon amber" name="wallet" [size]="20" /><span class="label">Fees pending</span><span class="value">{{ inr(d.feeCollection.pending) }}</span><span class="hint">of {{ inr(d.feeCollection.billed) }} billed</span></div>
+              <a class="card stat link" routerLink="/leave"><app-icon class="stat-icon blue" name="calendar" [size]="20" /><span class="label">Leave requests waiting</span><span class="value">{{ d.pendingLeaves }}</span><span class="hint">Review</span></a>
+              <div class="card stat"><app-icon class="stat-icon violet" name="clipboard" [size]="20" /><span class="label">Assignments submitted (30 days)</span><span class="value">{{ d.assignmentCompletion?.submitted ?? 0 | number }}</span></div>
             </div>
             <div class="grid main-side gap-top">
               <section class="card"><div class="card-title"><h2>Attendance, last 7 days</h2></div>
@@ -77,12 +78,12 @@ interface TeacherDashboardScope {
               </section>
             }
             <div class="grid c4">
-              <div class="card stat"><span class="label">Today's classes</span><span class="value">{{ d.todaysClasses }}</span></div>
-              <div class="card stat"><span class="label">Assigned class sections</span><span class="value">{{ teacherScope().length }}</span></div>
-              <div class="card stat"><span class="label">Students assigned</span><span class="value">{{ teacherStudentCount() ?? '—' }}</span></div>
-              <a class="card stat link" routerLink="/attendance"><span class="label">Attendance pending</span><span class="value">{{ d.attendancePending }}</span><span class="hint">Classes not marked today</span></a>
-              <a class="card stat link" routerLink="/assignments"><span class="label">Assignments to grade</span><span class="value">{{ d.assignmentsToGrade }}</span></a>
-              <a class="card stat link" routerLink="/leave"><span class="label">Leave requests</span><span class="value">{{ d.pendingLeaves }}</span></a>
+              <div class="card stat"><app-icon class="stat-icon blue" name="calendar" [size]="20" /><span class="label">Today's classes</span><span class="value">{{ d.todaysClasses }}</span></div>
+              <div class="card stat"><app-icon class="stat-icon violet" name="layers" [size]="20" /><span class="label">Assigned class sections</span><span class="value">{{ teacherScope().length }}</span></div>
+              <div class="card stat"><app-icon class="stat-icon teal" name="users" [size]="20" /><span class="label">Students assigned</span><span class="value">{{ teacherStudentCount() ?? '—' }}</span></div>
+              <a class="card stat link" routerLink="/attendance"><app-icon class="stat-icon amber" name="check" [size]="20" /><span class="label">Attendance pending</span><span class="value">{{ d.attendancePending }}</span><span class="hint">Classes not marked today</span></a>
+              <a class="card stat link" routerLink="/assignments"><app-icon class="stat-icon blue" name="edit" [size]="20" /><span class="label">Assignments to grade</span><span class="value">{{ d.assignmentsToGrade }}</span></a>
+              <a class="card stat link" routerLink="/leave"><app-icon class="stat-icon violet" name="calendar" [size]="20" /><span class="label">Leave requests</span><span class="value">{{ d.pendingLeaves }}</span></a>
             </div>
             <div class="grid c2 gap-top">
               <section class="card"><div class="card-title"><h2>Today's timetable</h2><a routerLink="/timetable" class="small">Full week</a></div>
@@ -109,10 +110,10 @@ interface TeacherDashboardScope {
               </section>
             }
             <div class="grid c4">
-              <a class="card stat link" routerLink="/attendance"><span class="label">Attendance this month</span><span class="value">{{ d.attendancePercent === null ? '—' : d.attendancePercent + '%' }}</span></a>
-              <a class="card stat link" routerLink="/assignments"><span class="label">Assignments pending</span><span class="value">{{ d.pendingAssignments.length }}</span></a>
-              <div class="card stat"><span class="label">Next exam</span><span class="value small-value">{{ d.upcomingExams[0] ? d.upcomingExams[0].subjectName : '—' }}</span><span class="hint">{{ d.upcomingExams[0] ? (d.upcomingExams[0].examDate | date: 'd MMM') : 'Nothing scheduled' }}</span></div>
-              <a class="card stat link" routerLink="/fees"><span class="label">Fees pending</span><span class="value">{{ inr(d.pendingFees) }}</span></a>
+              <a class="card stat link" routerLink="/attendance"><app-icon class="stat-icon teal" name="chart" [size]="20" /><span class="label">Attendance this month</span><span class="value">{{ d.attendancePercent === null ? '—' : d.attendancePercent + '%' }}</span></a>
+              <a class="card stat link" routerLink="/assignments"><app-icon class="stat-icon blue" name="book" [size]="20" /><span class="label">Assignments pending</span><span class="value">{{ d.pendingAssignments.length }}</span></a>
+              <div class="card stat"><app-icon class="stat-icon violet" name="award" [size]="20" /><span class="label">Next exam</span><span class="value small-value">{{ d.upcomingExams[0] ? d.upcomingExams[0].subjectName : '—' }}</span><span class="hint">{{ d.upcomingExams[0] ? (d.upcomingExams[0].examDate | date: 'd MMM') : 'Nothing scheduled' }}</span></div>
+              <a class="card stat link" routerLink="/fees"><app-icon class="stat-icon amber" name="wallet" [size]="20" /><span class="label">Fees pending</span><span class="value">{{ inr(d.pendingFees) }}</span></a>
             </div>
             <div class="grid c2 gap-top">
               <section class="card"><div class="card-title"><h2>Today's timetable</h2><a routerLink="/timetable" class="small">Full week</a></div>
@@ -135,10 +136,10 @@ interface TeacherDashboardScope {
               </section>
             }
             <div class="grid c4">
-              <a class="card stat link" routerLink="/attendance"><span class="label">Attendance this month</span><span class="value">{{ d.attendancePercent === null ? '—' : d.attendancePercent + '%' }}</span></a>
-              <a class="card stat link" routerLink="/assignments"><span class="label">Assignments pending</span><span class="value">{{ d.pendingAssignments.length }}</span></a>
-              <div class="card stat"><span class="label">Next exam</span><span class="value small-value">{{ d.upcomingExams[0] ? d.upcomingExams[0].subjectName : '—' }}</span><span class="hint">{{ d.upcomingExams[0] ? (d.upcomingExams[0].examDate | date: 'd MMM') : 'Nothing scheduled' }}</span></div>
-              <a class="card stat link" routerLink="/fees"><span class="label">Fees pending</span><span class="value">{{ inr(d.pendingFees) }}</span></a>
+              <a class="card stat link" routerLink="/attendance"><app-icon class="stat-icon teal" name="chart" [size]="20" /><span class="label">Attendance this month</span><span class="value">{{ d.attendancePercent === null ? '—' : d.attendancePercent + '%' }}</span></a>
+              <a class="card stat link" routerLink="/assignments"><app-icon class="stat-icon blue" name="book" [size]="20" /><span class="label">Assignments pending</span><span class="value">{{ d.pendingAssignments.length }}</span></a>
+              <div class="card stat"><app-icon class="stat-icon violet" name="award" [size]="20" /><span class="label">Next exam</span><span class="value small-value">{{ d.upcomingExams[0] ? d.upcomingExams[0].subjectName : '—' }}</span><span class="hint">{{ d.upcomingExams[0] ? (d.upcomingExams[0].examDate | date: 'd MMM') : 'Nothing scheduled' }}</span></div>
+              <a class="card stat link" routerLink="/fees"><app-icon class="stat-icon amber" name="wallet" [size]="20" /><span class="label">Fees pending</span><span class="value">{{ inr(d.pendingFees) }}</span></a>
             </div>
             <div class="grid c2 gap-top">
               <section class="card"><div class="card-title"><h2>Today's timetable</h2><a routerLink="/timetable" class="small">Full week</a></div>
@@ -156,7 +157,14 @@ interface TeacherDashboardScope {
     </div>`,
   styles: [`
     .gap-top { margin-top: 16px; }
-    a.link, .list-link { text-decoration: none; color: inherit; } a.link:hover, .list-link:hover { border-color: var(--navy-2); }
+    a.link { text-decoration: none; color: inherit; }
+    a.link:hover { border-color: #B7CBE0; box-shadow: var(--shadow-raised); transform: translateY(-2px); }
+    .stat { transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+    .stat-icon { position: absolute; top: 17px; right: 17px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; }
+    .stat-icon.blue { color: #2563EB; background: #EFF6FF; }
+    .stat-icon.teal { color: #0F766E; background: #F0FDFA; }
+    .stat-icon.violet { color: #7C3AED; background: #F5F3FF; }
+    .stat-icon.amber { color: #B45309; background: #FFFBEB; }
     .teacher-profile, .profile-summary { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
     .teacher-profile h2, .profile-summary h2 { margin-bottom: 4px; }
     .teacher-profile .small, .profile-summary .small { margin-top: 3px; }

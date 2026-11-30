@@ -11,7 +11,7 @@ export interface Point { label: string; value: number; }
     @else {
       <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="label()">
         @for (t of ticks(); track t) {
-          <line [attr.x1]="pad" [attr.x2]="w - 8" [attr.y1]="y(t)" [attr.y2]="y(t)" stroke="#D9E2EC" stroke-width="1" />
+          <line [attr.x1]="pad" [attr.x2]="w - 8" [attr.y1]="y(t)" [attr.y2]="y(t)" stroke="#E2E8F0" stroke-width="1" />
           <text [attr.x]="pad - 6" [attr.y]="y(t) + 4" text-anchor="end" class="tick">{{ t }}{{ unit() }}</text>
         }
         @for (d of data(); track d.label; let i = $index) {
@@ -20,13 +20,13 @@ export interface Point { label: string; value: number; }
         }
       </svg>
     }`,
-  styles: ['svg{width:100%;height:auto;display:block} .tick{font-size:10px;fill:#667085}'],
+  styles: ['svg{width:100%;height:auto;display:block} .tick{font-size:10px;fill:#64748B}'],
 })
 export class BarChartComponent {
   data = input<Point[]>([]);
   label = input('Bar chart');
   unit = input('');
-  color = input('#244F7D');
+  color = input('#315B8A');
   readonly w = 520; readonly h = 220; readonly pad = 40;
   private max = computed(() => Math.max(1, ...this.data().map(d => d.value)));
   ticks = computed(() => { const m = this.max(); const step = Math.pow(10, Math.floor(Math.log10(m))); const s = m / step > 5 ? step * 2 : step; const out: number[] = []; for (let v = 0; v <= m * 1.001; v += s) out.push(Math.round(v)); return out; });
@@ -43,17 +43,17 @@ export class BarChartComponent {
     @else {
       <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="label()">
         @for (t of [0, 25, 50, 75, 100]; track t) {
-          <line [attr.x1]="pad" [attr.x2]="w - 8" [attr.y1]="y(t)" [attr.y2]="y(t)" stroke="#D9E2EC" />
+          <line [attr.x1]="pad" [attr.x2]="w - 8" [attr.y1]="y(t)" [attr.y2]="y(t)" stroke="#E2E8F0" />
           <text [attr.x]="pad - 6" [attr.y]="y(t) + 4" text-anchor="end" class="tick">{{ t }}%</text>
         }
-        <polyline [attr.points]="points()" fill="none" stroke="#244F7D" stroke-width="2.5" stroke-linejoin="round" />
+        <polyline [attr.points]="points()" fill="none" stroke="#315B8A" stroke-width="2.5" stroke-linejoin="round" />
         @for (d of data(); track d.label; let i = $index) {
-          <circle [attr.cx]="x(i)" [attr.cy]="y(d.value)" r="4" fill="#fff" stroke="#173A63" stroke-width="2" />
+          <circle [attr.cx]="x(i)" [attr.cy]="y(d.value)" r="4" fill="#fff" stroke="#1E3A5F" stroke-width="2" />
           <text [attr.x]="x(i)" [attr.y]="h - 8" text-anchor="middle" class="tick">{{ d.label }}</text>
         }
       </svg>
     }`,
-  styles: ['svg{width:100%;height:auto;display:block} .tick{font-size:10px;fill:#667085}'],
+  styles: ['svg{width:100%;height:auto;display:block} .tick{font-size:10px;fill:#64748B}'],
 })
 export class LineChartComponent {
   data = input<Point[]>([]);

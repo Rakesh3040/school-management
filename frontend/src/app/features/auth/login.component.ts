@@ -21,7 +21,7 @@ const ROLES: { role: Role; label: string; demo: [string, string] }[] = [
     <main class="login">
       <section class="panel">
         <div class="brand">
-          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#173A63"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="#EAF1F8"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="#9FC2E7"/></svg>
+          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#1E3A5F"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="#EEF4FA"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="#9FC2E7"/></svg>
           <h1>School Management System</h1>
           <p class="muted">Sign in with the username your school gave you.</p>
         </div>
@@ -49,18 +49,20 @@ const ROLES: { role: Role; label: string; demo: [string, string] }[] = [
       </section>
     </main>`,
   styles: [`
-    .login { min-height: 100dvh; display: grid; place-items: center; padding: 20px;
-      background: linear-gradient(180deg, var(--navy) 0 38%, var(--bg) 38% 100%); }
-    .panel { width: min(420px, 100%); background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px 26px; box-shadow: 0 18px 50px rgba(23,58,99,.18); }
-    .brand { display: grid; gap: 6px; justify-items: center; text-align: center; margin-bottom: 22px; }
+    .login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+    .panel { width: min(440px, 100%); background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 34px 32px; box-shadow: 0 18px 48px rgba(30,58,95,.10); }
+    .brand { display: grid; gap: 8px; justify-items: center; text-align: center; margin-bottom: 26px; }
     .brand h1 { font-size: 1.45rem; }
+    .brand p { max-width: 290px; }
     .block { width: 100%; }
-    .link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--navy-2); cursor: pointer; text-decoration: underline; }
-    .roles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
-    .chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--navy); }
-    .chip.on { background: var(--navy-soft); border-color: var(--navy-2); font-weight: 600; }
+    .link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--navy-2); cursor: pointer; text-decoration: none; font-weight: 550; }
+    .link:hover { text-decoration: underline; }
+    .roles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .chip { border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 14px; cursor: pointer; color: var(--navy); transition: background .16s ease, border-color .16s ease; }
+    .chip:hover { background: #F8FAFC; }
+    .chip.on { background: var(--navy-soft); border-color: #B7CBE0; font-weight: 600; }
     .small { text-align: center; margin-top: 10px; }
-    @media (max-width: 520px) { .login { padding: 0; place-items: stretch; background: #fff; } .panel { border: 0; border-radius: 0; box-shadow: none; padding: 40px 20px; width: 100%; } }
+    @media (max-width: 520px) { .login { padding: 16px; } .panel { border-radius: 16px; padding: 28px 22px; } }
   `],
 })
 export class LoginComponent {
