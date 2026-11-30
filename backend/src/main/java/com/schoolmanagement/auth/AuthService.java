@@ -60,14 +60,14 @@ public class AuthService {
                 u.setLockedUntil(LocalDateTime.now().plusMinutes(props.security().lockoutMinutes()));
                 u.setFailedAttempts(0);
             }
-            audit.logAs(u.getSchoolId(), u.getId(), "LOGIN_FAILED", "User", u.getId(), null, null);
+            audit.logAs(u.getSchoolId(), u.getId(), u.getUsername(), "LOGIN_FAILED", "User", u.getId(), null, null);
             throw new BadCredentialsException("Invalid username or password");
         }
 
         u.setFailedAttempts(0);
         u.setLockedUntil(null);
         u.setLastLoginAt(LocalDateTime.now());
-        audit.logAs(u.getSchoolId(), u.getId(), "LOGIN", "User", u.getId(), null, null);
+        audit.logAs(u.getSchoolId(), u.getId(), u.getUsername(), "LOGIN", "User", u.getId(), null, null);
         return issue(u);
     }
 

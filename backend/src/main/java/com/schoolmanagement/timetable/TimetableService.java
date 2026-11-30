@@ -76,22 +76,24 @@ public class TimetableService {
         t.setAcademicYearId(academic.currentYearId(sid));
         apply(t, r);
         t = repo.save(t);
-        audit.log("CREATE", "Timetable", t.getId(), null, r.dayOfWeek() + " " + r.startTime());
+        audit.logChange("CREATE", "Timetable", t.getId(), null, detail(t));
         return detail(t);
     }
 
     public TimetableEntry update(Long id, TimetableRequest r) {
         Timetable t = repo.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Timetable entry", id));
         validate(r, id);
+        TimetableEntry old = detail(t);
         apply(t, r);
-        audit.log("UPDATE", "Timetable", id, null, r.dayOfWeek() + " " + r.startTime());
+        audit.logChange("UPDATE", "Timetable", id, old, detail(t));
         return detail(t);
     }
 
     public void delete(Long id) {
         Timetable t = repo.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Timetable entry", id));
+        TimetableEntry old = detail(t);
         repo.delete(t);
-        audit.log("DELETE", "Timetable", id, null, null);
+        audit.logChange("DELETE", "Timetable", id, old, null);
     }
 
     private TimetableEntry detail(Timetable t) {

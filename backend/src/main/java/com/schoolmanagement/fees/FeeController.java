@@ -27,7 +27,7 @@ public class FeeController {
     }
 
     @GetMapping("/structures") @PreAuthorize("hasRole('ADMIN')")
-    public PageResponse<StructureResponse> structures(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<StructureResponse> structures(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                       @RequestParam(required = false) String sort, @RequestParam(required = false) Long classId) {
         return PageResponse.from(service.structures(classId, pages.of(page, size, sort, STRUCT_SORT, "name")));
     }
@@ -56,7 +56,7 @@ public class FeeController {
     }
 
     @GetMapping("/invoices")
-    public PageResponse<InvoiceResponse> invoices(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<InvoiceResponse> invoices(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                   @RequestParam(required = false) String sort, @RequestParam(required = false) Long studentId,
                                                   @RequestParam(required = false) String status, @RequestParam(required = false) Long classId) {
         return PageResponse.from(service.invoices(studentId, status, classId, pages.of(page, size, sort, INVOICE_SORT, "dueDate")));

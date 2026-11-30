@@ -8,6 +8,7 @@ import com.schoolmanagement.common.audit.AuditService;
 import com.schoolmanagement.common.exception.BadRequestException;
 import com.schoolmanagement.common.exception.ConflictException;
 import com.schoolmanagement.common.exception.ResourceNotFoundException;
+import com.schoolmanagement.file.PhotoStorageService;
 import com.schoolmanagement.security.CurrentUser;
 import com.schoolmanagement.teacher.TeacherDtos.*;
 import com.schoolmanagement.user.Role;
@@ -16,8 +17,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -31,10 +36,11 @@ public class TeacherService {
     private final AcademicService academic;
     private final UserAccountService accounts;
     private final AuditService audit;
+    private final PhotoStorageService photos;
 
     public TeacherService(TeacherRepository teachers, TeacherSubjectRepository mappings, SchoolClassRepository classes,
                           SectionRepository sections, SubjectRepository subjects, AcademicService academic,
-                          UserAccountService accounts, AuditService audit) {
+                          UserAccountService accounts, AuditService audit, PhotoStorageService photos) {
         this.teachers = teachers;
         this.mappings = mappings;
         this.classes = classes;
@@ -43,6 +49,7 @@ public class TeacherService {
         this.academic = academic;
         this.accounts = accounts;
         this.audit = audit;
+        this.photos = photos;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +68,30 @@ public class TeacherService {
         return toDto(find(id));
     }
 
+    @Transactional(readOnly = true)
+    public TeacherResponse myProfile() {
+        Long id = CurrentUser.get().profileId();
+        if (id == null) throw new AccessDeniedException("Teacher account has no linked profile");
+        return toDto(find(id));
+    }
+
+    public PhotoStorageService.Photo photo(Long id) {
+        Teacher teacher = find(id);
+        var caller = CurrentUser.get();
+        if (caller.role() != Role.ADMIN && (caller.role() != Role.TEACHER || !id.equals(caller.profileId()))) {
+            throw new AccessDeniedException("Teacher photo is outside your access scope");
+        }
+        return photos.load(teacher.getProfilePhoto());
+    }
+
+    public void updatePhoto(Long id, MultipartFile file) {
+        Teacher teacher = find(id);
+        String oldKey = teacher.getProfilePhoto();
+        String newKey = photos.store(file);
+        teacher.setProfilePhoto(newKey);
+        audit.logChange("PHOTO_UPDATE", "Teacher", id, new PhotoAudit(oldKey), new PhotoAudit(newKey));
+    }
+
     public TeacherResponse create(TeacherRequest r) {
         Long sid = CurrentUser.schoolId();
         if (teachers.existsBySchoolIdAndEmployeeCode(sid, r.employeeCode().trim())) {
@@ -71,7 +102,7 @@ public class TeacherService {
         apply(t, r);
         t = teachers.save(t);
         accounts.createFor(sid, Role.TEACHER, t.getId(), t.getEmployeeCode().toLowerCase(), t.getFirstName() + " " + t.getLastName(), t.getEmail());
-        audit.log("CREATE", "Teacher", t.getId(), null, t.getEmployeeCode());
+        audit.logChange("CREATE", "Teacher", t.getId(), null, auditSnapshot(t));
         return toDto(t);
     }
 
@@ -80,24 +111,31 @@ public class TeacherService {
         if (!t.getEmployeeCode().equals(r.employeeCode().trim()) && teachers.existsBySchoolIdAndEmployeeCode(t.getSchoolId(), r.employeeCode().trim())) {
             throw new ConflictException("Employee code already exists: " + r.employeeCode());
         }
+        Map<String, Object> old = auditSnapshot(t);
         apply(t, r);
         accounts.syncProfile(Role.TEACHER, id, t.getFirstName() + " " + t.getLastName(), t.getEmail(), t.getStatus());
-        audit.log("UPDATE", "Teacher", id, null, t.getEmployeeCode());
+        audit.logChange("UPDATE", "Teacher", id, old, auditSnapshot(t));
         return toDto(t);
     }
 
     public void delete(Long id) {
         Teacher t = find(id);
+        Map<String, Object> old = auditSnapshot(t);
         t.setDeleted(true);
         t.setStatus("INACTIVE");
         accounts.syncProfile(Role.TEACHER, id, t.getFirstName() + " " + t.getLastName(), t.getEmail(), "INACTIVE");
-        audit.log("DELETE", "Teacher", id, t.getEmployeeCode(), null);
+        audit.logChange("DELETE", "Teacher", id, old, auditSnapshot(t));
     }
 
     // ------------------------------------------------------------ teacher <-> subject/class/section mapping
     @Transactional(readOnly = true)
     public List<TeacherSubjectResponse> listMappings(Long teacherId) {
         return mappings.findDetailed(CurrentUser.schoolId(), teacherId);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TeacherSubjectResponse> pageMappings(Long teacherId, Pageable pageable) {
+        return mappings.findDetailedPaged(CurrentUser.schoolId(), teacherId, pageable);
     }
 
     public TeacherSubjectResponse addMapping(TeacherSubjectRequest r) {
@@ -117,17 +155,21 @@ public class TeacherService {
         ts.setSectionId(r.sectionId());
         ts.setAcademicYearId(academic.currentYearId(sid));
         ts = mappings.save(ts);
-        audit.log("CREATE", "TeacherSubject", ts.getId(), null, r.toString());
         Long savedId = ts.getId();
-        return mappings.findDetailed(sid, r.teacherId()).stream()
+        TeacherSubjectResponse response = mappings.findDetailed(sid, r.teacherId()).stream()
                 .filter(x -> x.id().equals(savedId)).findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Mapping", savedId));
+        audit.logChange("CREATE", "TeacherSubject", ts.getId(), null, response);
+        return response;
     }
 
     public void removeMapping(Long id) {
         TeacherSubject ts = mappings.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Mapping", id));
+        TeacherSubjectResponse old = mappings.findDetailed(CurrentUser.schoolId(), ts.getTeacherId()).stream()
+                .filter(x -> x.id().equals(id)).findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Mapping", id));
         mappings.delete(ts);
-        audit.log("DELETE", "TeacherSubject", id, null, null);
+        audit.logChange("DELETE", "TeacherSubject", id, old, null);
     }
 
     public record Scope(List<ScopeItem> classSections, List<TeacherSubjectResponse> subjects) {}
@@ -161,9 +203,26 @@ public class TeacherService {
         t.setStatus(r.status() == null || r.status().isBlank() ? "ACTIVE" : r.status());
     }
 
+    private Map<String, Object> auditSnapshot(Teacher t) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("employeeCode", t.getEmployeeCode());
+        snapshot.put("name", t.getFirstName() + " " + t.getLastName());
+        snapshot.put("email", t.getEmail());
+        snapshot.put("phone", t.getPhone());
+        snapshot.put("qualification", t.getQualification());
+        snapshot.put("joiningDate", t.getJoiningDate());
+        snapshot.put("department", t.getDepartment());
+        snapshot.put("designation", t.getDesignation());
+        snapshot.put("status", t.getStatus());
+        snapshot.put("profilePhoto", t.getProfilePhoto());
+        return snapshot;
+    }
+
+    private record PhotoAudit(String storageKey) {}
+
     static TeacherResponse toDto(Teacher t) {
         return new TeacherResponse(t.getId(), t.getEmployeeCode(), t.getFirstName(), t.getLastName(),
                 t.getFirstName() + " " + t.getLastName(), t.getEmail(), t.getPhone(), t.getQualification(),
-                t.getJoiningDate(), t.getDepartment(), t.getDesignation(), t.getStatus());
+                t.getJoiningDate(), t.getDepartment(), t.getDesignation(), t.getStatus(), t.getProfilePhoto() != null);
     }
 }

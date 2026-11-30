@@ -57,7 +57,7 @@ public class LeaveService {
         l.setReason(r.reason().trim());
         l.setAttachmentUrl(r.attachmentUrl());
         l = repo.save(l);
-        audit.log("CREATE", "LeaveRequest", l.getId(), null, r.fromDate() + " to " + r.toDate());
+        audit.logChange("CREATE", "LeaveRequest", l.getId(), null, snapshot(l));
         notifier.publish(u.schoolId(), users.findIdsBySchoolAndRole(u.schoolId(), Role.ADMIN), "Leave request",
                 u.fullName() + " applied for leave (" + r.fromDate() + " to " + r.toDate() + ").", NotificationType.LEAVE);
         return l.getId();
@@ -93,11 +93,12 @@ public class LeaveService {
         }
         if (l.getUserId().equals(u.id())) throw new AccessDeniedException("You cannot decide your own leave");
         if (!"PENDING".equals(l.getStatus())) throw new BadRequestException("This request has already been " + l.getStatus().toLowerCase());
+        LeaveAuditSnapshot old = snapshot(l);
         l.setStatus(d.status());
         l.setRemarks(d.remarks());
         l.setApprovedBy(u.id());
         l.setApprovedAt(LocalDateTime.now());
-        audit.log("APPROVE_LEAVE", "LeaveRequest", id, "PENDING", d.status());
+        audit.logChange("APPROVE_LEAVE", "LeaveRequest", id, old, snapshot(l));
         notifier.publish(u.schoolId(), List.of(l.getUserId()), "Leave " + d.status().toLowerCase(),
                 "Your leave from " + l.getFromDate() + " to " + l.getToDate() + " was " + d.status().toLowerCase() + ".", NotificationType.LEAVE);
     }
@@ -106,7 +107,17 @@ public class LeaveService {
         LeaveRequest l = repo.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Leave request", id));
         if (!l.getUserId().equals(CurrentUser.id())) throw new AccessDeniedException("Not your leave request");
         if (!"PENDING".equals(l.getStatus())) throw new BadRequestException("Only pending requests can be cancelled");
+        LeaveAuditSnapshot old = snapshot(l);
         l.setStatus("CANCELLED");
-        audit.log("UPDATE", "LeaveRequest", id, "PENDING", "CANCELLED");
+        audit.logChange("UPDATE", "LeaveRequest", id, old, snapshot(l));
     }
+
+    private static LeaveAuditSnapshot snapshot(LeaveRequest l) {
+        return new LeaveAuditSnapshot(l.getUserId(), l.getLeaveType(), l.getFromDate(), l.getToDate(), l.getReason(),
+                l.getAttachmentUrl(), l.getStatus(), l.getRemarks(), l.getApprovedBy(), l.getApprovedAt());
+    }
+
+    private record LeaveAuditSnapshot(Long userId, String leaveType, LocalDate fromDate, LocalDate toDate,
+                                      String reason, String attachmentUrl, String status, String remarks,
+                                      Long approvedBy, LocalDateTime approvedAt) {}
 }

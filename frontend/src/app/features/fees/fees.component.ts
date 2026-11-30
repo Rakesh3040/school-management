@@ -102,7 +102,7 @@ export class FeesComponent {
   readonly admin = computed(() => this.auth.has('ADMIN'));
 
   readonly rows = signal<any[]>([]); readonly total = signal(0); readonly pages = signal(0);
-  readonly page = signal(0); readonly size = signal(25); readonly loading = signal(false);
+  readonly page = signal(0); readonly size = signal(10); readonly loading = signal(false);
   readonly summary = signal<any | null>(null); readonly classes = signal<Option[]>([]);
   private classId: number | null = null; private status = '';
   readonly paying = signal<any | null>(null); readonly hist = signal<{ inv: any; items: any[] } | null>(null); readonly rc = signal<any | null>(null);

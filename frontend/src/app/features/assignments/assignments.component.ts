@@ -104,7 +104,7 @@ export class AssignmentsComponent {
   readonly isStudent = computed(() => this.auth.has('STUDENT'));
   readonly sub = computed(() => this.staff() ? 'Create work for your classes and grade submissions.' : this.isStudent() ? 'Work your teachers have set for you.' : 'Your child’s assignments and their status.');
   readonly rows = signal<any[]>([]); readonly total = signal(0); readonly pages = signal(0);
-  readonly page = signal(0); readonly size = signal(25); readonly loading = signal(false);
+  readonly page = signal(0); readonly size = signal(10); readonly loading = signal(false);
   private term = ''; private timer: any;
 
   readonly creating = signal(false); readonly submitting = signal<any | null>(null); readonly busy = signal(false);

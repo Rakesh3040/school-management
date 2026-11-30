@@ -29,7 +29,7 @@ public class ExamController {
     }
 
     @GetMapping("/exams")
-    public PageResponse<ExamResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<ExamResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                            @RequestParam(required = false) String sort, @RequestParam(required = false) String search) {
         return PageResponse.from(service.list(search, pages.of(page, size, sort == null ? "startDate,desc" : sort, SORTS, "startDate")));
     }

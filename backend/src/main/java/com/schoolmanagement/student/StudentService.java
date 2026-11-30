@@ -6,6 +6,7 @@ import com.schoolmanagement.common.audit.AuditService;
 import com.schoolmanagement.common.exception.BadRequestException;
 import com.schoolmanagement.common.exception.ConflictException;
 import com.schoolmanagement.common.exception.ResourceNotFoundException;
+import com.schoolmanagement.file.PhotoStorageService;
 import com.schoolmanagement.parent.ParentRepository;
 import com.schoolmanagement.security.AccessGuard;
 import com.schoolmanagement.security.AuthUser;
@@ -17,6 +18,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -30,10 +35,11 @@ public class StudentService {
     private final AccessGuard guard;
     private final UserAccountService accounts;
     private final AuditService audit;
+    private final PhotoStorageService photos;
 
     public StudentService(StudentRepository students, StudentParentRepository links, ParentRepository parents,
                           SchoolClassRepository classes, SectionRepository sections, AccessGuard guard,
-                          UserAccountService accounts, AuditService audit) {
+                          UserAccountService accounts, AuditService audit, PhotoStorageService photos) {
         this.students = students;
         this.links = links;
         this.parents = parents;
@@ -42,6 +48,7 @@ public class StudentService {
         this.guard = guard;
         this.accounts = accounts;
         this.audit = audit;
+        this.photos = photos;
     }
 
     /** Search is scoped by the caller's role inside the query itself. */
@@ -59,6 +66,19 @@ public class StudentService {
         return toDto(guard.loadStudent(id));
     }
 
+    public PhotoStorageService.Photo photo(Long id) {
+        return photos.load(guard.loadStudent(id).getProfilePhoto());
+    }
+
+    public void updatePhoto(Long id, MultipartFile file) {
+        Student s = students.findByIdAndSchoolIdAndDeletedFalse(id, CurrentUser.schoolId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student", id));
+        String oldKey = s.getProfilePhoto();
+        String newKey = photos.store(file);
+        s.setProfilePhoto(newKey);
+        audit.logChange("PHOTO_UPDATE", "Student", id, new PhotoAudit(oldKey), new PhotoAudit(newKey));
+    }
+
     public StudentResponse create(StudentRequest r) {
         Long sid = CurrentUser.schoolId();
         String adm = r.admissionNumber().trim();
@@ -72,7 +92,7 @@ public class StudentService {
         apply(s, r);
         s = students.save(s);
         accounts.createFor(sid, Role.STUDENT, s.getId(), adm.toLowerCase(), s.fullName(), s.getEmail());
-        audit.log("CREATE", "Student", s.getId(), null, adm);
+        audit.logChange("CREATE", "Student", s.getId(), null, auditSnapshot(s));
         return toDto(s);
     }
 
@@ -84,10 +104,10 @@ public class StudentService {
             throw new ConflictException("Admission number already exists: " + adm);
         }
         validateClassSection(s.getSchoolId(), r.classId(), r.sectionId());
-        String old = s.getFirstName() + " " + s.getLastName() + " class=" + s.getClassId() + " section=" + s.getSectionId();
+        Map<String, Object> old = auditSnapshot(s);
         apply(s, r);
         accounts.syncProfile(Role.STUDENT, id, s.fullName(), s.getEmail(), s.getStatus());
-        audit.log("UPDATE", "Student", id, old, s.fullName() + " class=" + s.getClassId() + " section=" + s.getSectionId());
+        audit.logChange("UPDATE", "Student", id, old, auditSnapshot(s));
         return toDto(s);
     }
 
@@ -95,10 +115,11 @@ public class StudentService {
     public void delete(Long id) {
         Student s = students.findByIdAndSchoolIdAndDeletedFalse(id, CurrentUser.schoolId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student", id));
+        Map<String, Object> old = auditSnapshot(s);
         s.setDeleted(true);
         s.setStatus("INACTIVE");
         accounts.syncProfile(Role.STUDENT, id, s.fullName(), s.getEmail(), "INACTIVE");
-        audit.log("DELETE", "Student", id, s.getAdmissionNumber(), null);
+        audit.logChange("DELETE", "Student", id, old, auditSnapshot(s));
     }
 
     public void linkParent(Long studentId, LinkParentRequest r) {
@@ -108,14 +129,15 @@ public class StudentService {
         if (links.existsByStudentIdAndParentId(studentId, r.parentId())) {
             throw new ConflictException("Parent is already linked to this student");
         }
-        links.save(new StudentParent(studentId, r.parentId(), r.relation() == null || r.relation().isBlank() ? "GUARDIAN" : r.relation()));
-        audit.log("UPDATE", "Student", studentId, null, "linked parent " + r.parentId());
+        String relation = r.relation() == null || r.relation().isBlank() ? "GUARDIAN" : r.relation();
+        links.save(new StudentParent(studentId, r.parentId(), relation));
+        audit.logChange("UPDATE", "StudentParent", studentId, null, new ParentLinkSnapshot(r.parentId(), relation));
     }
 
     public void unlinkParent(Long studentId, Long parentId) {
         students.findByIdAndSchoolIdAndDeletedFalse(studentId, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
         links.unlink(studentId, parentId);
-        audit.log("UPDATE", "Student", studentId, null, "unlinked parent " + parentId);
+        audit.logChange("UPDATE", "StudentParent", studentId, new ParentLinkSnapshot(parentId, null), null);
     }
 
     /** Creates the login for a student that was bulk-imported without one. */
@@ -123,8 +145,12 @@ public class StudentService {
         Student s = students.findByIdAndSchoolIdAndDeletedFalse(studentId, CurrentUser.schoolId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
         accounts.createFor(s.getSchoolId(), Role.STUDENT, s.getId(), s.getAdmissionNumber().toLowerCase(), s.fullName(), s.getEmail());
-        audit.log("CREATE", "UserAccount", studentId, null, s.getAdmissionNumber());
+        audit.logChange("CREATE", "UserAccount", studentId, null,
+                new StudentAccountSnapshot(Role.STUDENT.name(), s.getId(), s.getAdmissionNumber().toLowerCase(), s.fullName(), s.getEmail()));
     }
+
+    private record ParentLinkSnapshot(Long parentId, String relation) {}
+    private record StudentAccountSnapshot(String role, Long profileId, String username, String fullName, String email) {}
 
     private void validateClassSection(Long sid, Long classId, Long sectionId) {
         if (sectionId != null && classId == null) {
@@ -160,6 +186,29 @@ public class StudentService {
         s.setStatus(r.status() == null || r.status().isBlank() ? "ACTIVE" : r.status());
     }
 
+    private Map<String, Object> auditSnapshot(Student s) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("admissionNumber", s.getAdmissionNumber());
+        snapshot.put("name", s.fullName());
+        snapshot.put("dateOfBirth", s.getDateOfBirth());
+        snapshot.put("gender", s.getGender());
+        snapshot.put("email", s.getEmail());
+        snapshot.put("phone", s.getPhone());
+        snapshot.put("admissionDate", s.getAdmissionDate());
+        snapshot.put("classId", s.getClassId());
+        snapshot.put("sectionId", s.getSectionId());
+        snapshot.put("rollNumber", s.getRollNumber());
+        snapshot.put("address", s.getAddress());
+        snapshot.put("city", s.getCity());
+        snapshot.put("state", s.getState());
+        snapshot.put("postalCode", s.getPostalCode());
+        snapshot.put("status", s.getStatus());
+        snapshot.put("profilePhoto", s.getProfilePhoto());
+        return snapshot;
+    }
+
+    private record PhotoAudit(String storageKey) {}
+
     private StudentResponse toDto(Student s) {
         Long sid = s.getSchoolId();
         String className = s.getClassId() == null ? null : classes.findByIdAndSchoolId(s.getClassId(), sid).map(c -> c.getName()).orElse(null);
@@ -167,6 +216,6 @@ public class StudentService {
         return new StudentResponse(s.getId(), s.getStudentCode(), s.getAdmissionNumber(), s.getFirstName(), s.getLastName(),
                 s.getDateOfBirth(), s.getGender(), s.getEmail(), s.getPhone(), s.getAdmissionDate(), s.getClassId(), className,
                 s.getSectionId(), sectionName, s.getRollNumber(), s.getAddress(), s.getCity(), s.getState(), s.getPostalCode(),
-                s.getStatus(), links.findParentLinks(s.getId()));
+                s.getStatus(), s.getProfilePhoto() != null, links.findParentLinks(s.getId()));
     }
 }

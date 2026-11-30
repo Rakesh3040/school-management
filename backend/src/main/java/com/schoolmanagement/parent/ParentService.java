@@ -63,7 +63,7 @@ public class ParentService {
         apply(p, r);
         p = parents.save(p);
         accounts.createFor(sid, Role.PARENT, p.getId(), p.getParentCode().toLowerCase(), p.getFirstName() + " " + p.getLastName(), p.getEmail());
-        audit.log("CREATE", "Parent", p.getId(), null, p.getParentCode());
+        audit.logChange("CREATE", "Parent", p.getId(), null, toDto(p));
         return toDto(p);
     }
 
@@ -72,18 +72,20 @@ public class ParentService {
         if (!p.getParentCode().equals(r.parentCode().trim()) && parents.existsBySchoolIdAndParentCode(p.getSchoolId(), r.parentCode().trim())) {
             throw new ConflictException("Parent code already exists: " + r.parentCode());
         }
+        ParentResponse old = toDto(p);
         apply(p, r);
         accounts.syncProfile(Role.PARENT, id, p.getFirstName() + " " + p.getLastName(), p.getEmail(), p.getStatus());
-        audit.log("UPDATE", "Parent", id, null, p.getParentCode());
+        audit.logChange("UPDATE", "Parent", id, old, toDto(p));
         return toDto(p);
     }
 
     public void delete(Long id) {
         Parent p = find(id);
+        ParentResponse old = toDto(p);
         p.setDeleted(true);
         p.setStatus("INACTIVE");
         accounts.syncProfile(Role.PARENT, id, p.getFirstName() + " " + p.getLastName(), p.getEmail(), "INACTIVE");
-        audit.log("DELETE", "Parent", id, p.getParentCode(), null);
+        audit.logChange("DELETE", "Parent", id, old, toDto(p));
     }
 
     /** The signed-in parent's children (child selector). */

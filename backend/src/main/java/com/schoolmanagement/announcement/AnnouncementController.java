@@ -25,7 +25,7 @@ public class AnnouncementController {
     }
 
     @GetMapping
-    public PageResponse<AnnouncementResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<AnnouncementResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                    @RequestParam(required = false) String sort) {
         return PageResponse.from(service.list(pages.of(page, size, sort == null ? "createdAt,desc" : sort, SORTS, "createdAt")));
     }

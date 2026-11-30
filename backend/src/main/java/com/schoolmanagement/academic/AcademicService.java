@@ -86,6 +86,11 @@ public class AcademicService {
         return years.findBySchoolIdOrderByStartDateDesc(CurrentUser.schoolId()).stream().map(AcademicService::toDto).toList();
     }
 
+    @Transactional(readOnly = true)
+    public Page<YearResponse> pageYears(Pageable pageable) {
+        return years.findBySchoolId(CurrentUser.schoolId(), pageable).map(AcademicService::toDto);
+    }
+
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public YearResponse createYear(YearRequest r) {
         Long sid = CurrentUser.schoolId();
@@ -93,7 +98,7 @@ public class AcademicService {
         y.setSchoolId(sid);
         applyYear(y, r, sid);
         y = years.save(y);
-        audit.log("CREATE", "AcademicYear", y.getId(), null, y.getName());
+        audit.logChange("CREATE", "AcademicYear", y.getId(), null, toDto(y));
         return toDto(y);
     }
 
@@ -101,8 +106,9 @@ public class AcademicService {
     public YearResponse updateYear(Long id, YearRequest r) {
         Long sid = CurrentUser.schoolId();
         AcademicYear y = years.findByIdAndSchoolId(id, sid).orElseThrow(() -> new ResourceNotFoundException("Academic year", id));
+        YearResponse old = toDto(y);
         applyYear(y, r, sid);
-        audit.log("UPDATE", "AcademicYear", id, null, y.getName());
+        audit.logChange("UPDATE", "AcademicYear", id, old, toDto(y));
         return toDto(y);
     }
 
@@ -119,8 +125,9 @@ public class AcademicService {
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public void deleteYear(Long id) {
         AcademicYear y = years.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Academic year", id));
+        YearResponse old = toDto(y);
         years.delete(y);
-        audit.log("DELETE", "AcademicYear", id, y.getName(), null);
+        audit.logChange("DELETE", "AcademicYear", id, old, null);
     }
 
     // ------------------------------------------------------------ classes
@@ -140,7 +147,7 @@ public class AcademicService {
         c.setName(r.name().trim());
         c.setDisplayOrder(r.displayOrder() == null ? 0 : r.displayOrder());
         c = classes.save(c);
-        audit.log("CREATE", "Class", c.getId(), null, c.getName());
+        audit.logChange("CREATE", "Class", c.getId(), null, toDto(c, yearNames(sid)));
         return toDto(c, yearNames(sid));
     }
 
@@ -148,19 +155,21 @@ public class AcademicService {
     public ClassResponse updateClass(Long id, ClassRequest r) {
         Long sid = CurrentUser.schoolId();
         SchoolClass c = classes.findByIdAndSchoolId(id, sid).orElseThrow(() -> new ResourceNotFoundException("Class", id));
+        ClassResponse old = toDto(c, yearNames(sid));
         years.findByIdAndSchoolId(r.academicYearId(), sid).orElseThrow(() -> new ResourceNotFoundException("Academic year", r.academicYearId()));
         c.setAcademicYearId(r.academicYearId());
         c.setName(r.name().trim());
         c.setDisplayOrder(r.displayOrder() == null ? 0 : r.displayOrder());
-        audit.log("UPDATE", "Class", id, null, c.getName());
+        audit.logChange("UPDATE", "Class", id, old, toDto(c, yearNames(sid)));
         return toDto(c, yearNames(sid));
     }
 
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public void deleteClass(Long id) {
         SchoolClass c = classes.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Class", id));
+        ClassResponse old = toDto(c, yearNames(CurrentUser.schoolId()));
         classes.delete(c);
-        audit.log("DELETE", "Class", id, c.getName(), null);
+        audit.logChange("DELETE", "Class", id, old, null);
     }
 
     // ------------------------------------------------------------ sections
@@ -182,7 +191,8 @@ public class AcademicService {
         s.setName(r.name().trim());
         s.setClassTeacherId(r.classTeacherId());
         s = sections.save(s);
-        audit.log("CREATE", "Section", s.getId(), null, s.getName());
+        audit.logChange("CREATE", "Section", s.getId(), null, toDto(s, classNames(sid),
+                teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId()))));
         return toDto(s, classNames(sid), teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId())));
     }
 
@@ -190,19 +200,24 @@ public class AcademicService {
     public SectionResponse updateSection(Long id, SectionRequest r) {
         Long sid = CurrentUser.schoolId();
         Section s = sections.findByIdAndSchoolId(id, sid).orElseThrow(() -> new ResourceNotFoundException("Section", id));
+        SectionResponse old = toDto(s, classNames(sid),
+                teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId())));
         classes.findByIdAndSchoolId(r.classId(), sid).orElseThrow(() -> new ResourceNotFoundException("Class", r.classId()));
         s.setClassId(r.classId());
         s.setName(r.name().trim());
         s.setClassTeacherId(r.classTeacherId());
-        audit.log("UPDATE", "Section", id, null, s.getName());
+        audit.logChange("UPDATE", "Section", id, old, toDto(s, classNames(sid),
+                teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId()))));
         return toDto(s, classNames(sid), teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId())));
     }
 
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public void deleteSection(Long id) {
         Section s = sections.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Section", id));
+        SectionResponse old = toDto(s, classNames(CurrentUser.schoolId()),
+                teacherNames(s.getClassTeacherId() == null ? java.util.List.of() : java.util.List.of(s.getClassTeacherId())));
         sections.delete(s);
-        audit.log("DELETE", "Section", id, s.getName(), null);
+        audit.logChange("DELETE", "Section", id, old, null);
     }
 
     // ------------------------------------------------------------ subjects
@@ -222,23 +237,25 @@ public class AcademicService {
         s.setSchoolId(sid);
         applySubject(s, r);
         s = subjects.save(s);
-        audit.log("CREATE", "Subject", s.getId(), null, s.getSubjectName());
+        audit.logChange("CREATE", "Subject", s.getId(), null, toDto(s, classNames(sid)));
         return toDto(s, classNames(sid));
     }
 
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public SubjectResponse updateSubject(Long id, SubjectRequest r) {
         Subject s = subjects.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Subject", id));
+        SubjectResponse old = toDto(s, classNames(CurrentUser.schoolId()));
         applySubject(s, r);
-        audit.log("UPDATE", "Subject", id, null, s.getSubjectName());
+        audit.logChange("UPDATE", "Subject", id, old, toDto(s, classNames(CurrentUser.schoolId())));
         return toDto(s, classNames(CurrentUser.schoolId()));
     }
 
     @CacheEvict(cacheNames = {"yearOptions", "classOptions", "sectionOptions", "subjectOptions"}, allEntries = true)
     public void deleteSubject(Long id) {
         Subject s = subjects.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Subject", id));
+        SubjectResponse old = toDto(s, classNames(CurrentUser.schoolId()));
         subjects.delete(s);
-        audit.log("DELETE", "Subject", id, s.getSubjectName(), null);
+        audit.logChange("DELETE", "Subject", id, old, null);
     }
 
     private void applySubject(Subject s, SubjectRequest r) {

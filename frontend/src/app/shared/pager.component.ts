@@ -31,7 +31,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 })
 export class PagerComponent {
   page = input(0);
-  size = input(25);
+  size = input(10);
   total = input(0);
   totalPages = input(0);
   pageChange = output<number>();

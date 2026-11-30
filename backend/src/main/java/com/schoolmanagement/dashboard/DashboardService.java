@@ -1,6 +1,7 @@
 package com.schoolmanagement.dashboard;
 
 import com.schoolmanagement.academic.AcademicRepositories.SchoolClassRepository;
+import com.schoolmanagement.academic.AcademicRepositories.SectionRepository;
 import com.schoolmanagement.attendance.AttendanceDtos.Summary;
 import com.schoolmanagement.attendance.AttendanceService;
 import com.schoolmanagement.examination.ExamRepositories.StudentMarkRepository;
@@ -37,6 +38,7 @@ public class DashboardService {
     private final TeacherRepository teachers;
     private final ParentRepository parents;
     private final SchoolClassRepository classes;
+    private final SectionRepository sections;
     private final TimetableRepository timetable;
     private final AttendanceRepository attendance;
     private final AttendanceService attendanceService;
@@ -48,7 +50,7 @@ public class DashboardService {
     private final AccessGuard guard;
 
     public DashboardService(EntityManager em, StudentRepository students, TeacherRepository teachers, ParentRepository parents,
-                            SchoolClassRepository classes, TimetableRepository timetable, AttendanceRepository attendance,
+                            SchoolClassRepository classes, SectionRepository sections, TimetableRepository timetable, AttendanceRepository attendance,
                             AttendanceService attendanceService, ExamService examService, StudentMarkRepository marks,
                             FeeInvoiceRepository invoices, LeaveRepository leaves, NotificationRepository notifications,
                             AccessGuard guard) {
@@ -57,6 +59,7 @@ public class DashboardService {
         this.teachers = teachers;
         this.parents = parents;
         this.classes = classes;
+        this.sections = sections;
         this.timetable = timetable;
         this.attendance = attendance;
         this.attendanceService = attendanceService;
@@ -97,14 +100,14 @@ public class DashboardService {
         for (Object[] r : rows) {
             double[] acc = perDay.computeIfAbsent((LocalDate) r[0], k -> new double[2]);
             long n = (Long) r[2];
-            acc[1] += n;
+            if (!"LEAVE".equals(r[1])) acc[1] += n;
             acc[0] += n * weight((String) r[1]);
         }
         List<Map<String, Object>> trend = new ArrayList<>();
         perDay.forEach((d, a) -> trend.add(Map.of("date", d.toString(), "percent", pct(a[0], a[1]))));
         m.put("attendanceTrend", trend);
         double[] t = perDay.get(today);
-        m.put("attendanceTodayPercent", t == null ? null : pct(t[0], t[1]));
+        m.put("attendanceTodayPercent", t == null || t[1] == 0 ? null : pct(t[0], t[1]));
 
         Object[] fee = em.createQuery("select coalesce(sum(i.amount), 0), coalesce(sum(i.paidAmount), 0) from FeeInvoice i where i.schoolId = :sid", Object[].class)
                 .setParameter("sid", sid).getSingleResult();
@@ -165,9 +168,21 @@ public class DashboardService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("studentId", s.getId());
         m.put("studentName", s.fullName());
+        Map<String, Object> profile = new LinkedHashMap<>();
+        profile.put("id", s.getId());
+        profile.put("name", s.fullName());
+        profile.put("firstName", s.getFirstName());
+        profile.put("lastName", s.getLastName());
+        profile.put("admissionNumber", s.getAdmissionNumber());
+        profile.put("hasPhoto", s.getProfilePhoto() != null);
+        profile.put("className", s.getClassId() == null ? null
+                : classes.findByIdAndSchoolId(s.getClassId(), s.getSchoolId()).map(c -> c.getName()).orElse(null));
+        profile.put("sectionName", s.getSectionId() == null ? null
+                : sections.findByIdAndSchoolId(s.getSectionId(), s.getSchoolId()).map(section -> section.getName()).orElse(null));
+        m.put("studentProfile", profile);
 
         Summary month = attendanceService.summary(s.getId(), today.withDayOfMonth(1), today);
-        m.put("attendancePercent", month.total() == 0 ? null : month.percentage());
+        m.put("attendancePercent", month.total() == month.leave() ? null : month.percentage());
         m.put("attendanceThisMonth", month);
 
         m.put("todaysTimetable", s.getClassId() == null || s.getSectionId() == null ? List.of()

@@ -64,21 +64,22 @@ public class FeeService {
         f.setSchoolId(sid);
         apply(f, r);
         f = structures.save(f);
-        audit.log("FEE_UPDATE", "FeeStructure", f.getId(), null, f.getName() + " " + f.getAmount());
+        audit.logChange("CREATE", "FeeStructure", f.getId(), null, snapshot(f));
         return f.getId();
     }
 
     public void updateStructure(Long id, StructureRequest r) {
         FeeStructure f = structures.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Fee structure", id));
-        String old = f.getName() + " " + f.getAmount();
+        FeeStructureSnapshot old = snapshot(f);
         apply(f, r);
-        audit.log("FEE_UPDATE", "FeeStructure", id, old, f.getName() + " " + f.getAmount());
+        audit.logChange("UPDATE", "FeeStructure", id, old, snapshot(f));
     }
 
     public void deleteStructure(Long id) {
         FeeStructure f = structures.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Fee structure", id));
+        FeeStructureSnapshot old = snapshot(f);
         structures.delete(f);
-        audit.log("FEE_UPDATE", "FeeStructure", id, f.getName(), null);
+        audit.logChange("DELETE", "FeeStructure", id, old, null);
     }
 
     /** One INSERT ... SELECT creates an invoice for every active student of the class that has none yet. */
@@ -94,7 +95,8 @@ public class FeeService {
                 where s.school_id = ? and s.class_id = ? and s.deleted = false and s.status = 'ACTIVE'
                   and not exists (select 1 from fee_invoices i where i.student_id = s.id and i.fee_structure_id = ?)
                 """, sid, structureId, structureId, f.getName(), f.getAmount(), f.getDueDate(), now, now, sid, f.getClassId(), structureId);
-        audit.log("FEE_UPDATE", "FeeInvoice", structureId, null, created + " invoices generated");
+        audit.logChange("GENERATE", "FeeInvoice", structureId, null,
+                new GeneratedInvoicesSnapshot(structureId, f.getClassId(), f.getName(), f.getAmount(), created));
         return created;
     }
 
@@ -141,9 +143,11 @@ public class FeeService {
         p.setReceivedBy(u.id());
         p = payments.save(p);
 
+        FeeInvoiceSnapshot old = new FeeInvoiceSnapshot(inv.getAmount(), inv.getPaidAmount(), inv.getStatus());
         inv.setPaidAmount(inv.getPaidAmount().add(r.amount()));
         inv.setStatus(inv.getPaidAmount().compareTo(inv.getAmount()) >= 0 ? "PAID" : "PARTIAL");
-        audit.log("PAYMENT", "FeeInvoice", invoiceId, pending.toPlainString(), inv.getAmount().subtract(inv.getPaidAmount()).toPlainString());
+        audit.logChange("PAYMENT", "FeeInvoice", invoiceId, old,
+                new FeeInvoiceSnapshot(inv.getAmount(), inv.getPaidAmount(), inv.getStatus()));
         notifier.toParentsOnly(u.schoolId(), List.of(inv.getStudentId()), "Fee payment received",
                 "Payment of " + r.amount() + " received (receipt " + p.getReceiptNumber() + ").", NotificationType.FEE);
         return toDto(p);
@@ -175,6 +179,16 @@ public class FeeService {
         f.setAmount(r.amount());
         f.setDueDate(r.dueDate());
     }
+
+    private static FeeStructureSnapshot snapshot(FeeStructure f) {
+        return new FeeStructureSnapshot(f.getAcademicYearId(), f.getClassId(), f.getName(), f.getAmount(), f.getDueDate());
+    }
+
+    private record FeeStructureSnapshot(Long academicYearId, Long classId, String name, BigDecimal amount,
+                                        java.time.LocalDate dueDate) {}
+    private record GeneratedInvoicesSnapshot(Long feeStructureId, Long classId, String name, BigDecimal amount,
+                                             int invoiceCount) {}
+    private record FeeInvoiceSnapshot(BigDecimal amount, BigDecimal paidAmount, String status) {}
 
     private static PaymentResponse toDto(FeePayment p) {
         return new PaymentResponse(p.getId(), p.getReceiptNumber(), p.getAmount(), p.getPaymentMode(), p.getReference(), p.getPaidOn());

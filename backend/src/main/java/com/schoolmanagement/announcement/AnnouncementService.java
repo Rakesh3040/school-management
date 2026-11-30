@@ -98,7 +98,7 @@ public class AnnouncementService {
         a.setCreatedBy(u.id());
         apply(a, r);
         a = repo.save(a);
-        audit.log("CREATE", "Announcement", a.getId(), null, a.getTitle());
+        audit.logChange("CREATE", "Announcement", a.getId(), null, toDto(a));
         if ("PUBLISHED".equals(a.getStatus())) {
             notifier.publish(u.schoolId(), recipients(a), "Announcement", a.getTitle(), NotificationType.ANNOUNCEMENT);
         }
@@ -109,14 +109,16 @@ public class AnnouncementService {
         AuthUser u = CurrentUser.get();
         Announcement a = owned(id, u);
         validate(r, u);
+        AnnouncementResponse old = toDto(a);
         apply(a, r);
-        audit.log("UPDATE", "Announcement", id, null, a.getTitle());
+        audit.logChange("UPDATE", "Announcement", id, old, toDto(a));
     }
 
     public void delete(Long id) {
         Announcement a = owned(id, CurrentUser.get());
+        AnnouncementResponse old = toDto(a);
         repo.delete(a);
-        audit.log("DELETE", "Announcement", id, a.getTitle(), null);
+        audit.logChange("DELETE", "Announcement", id, old, null);
     }
 
     private Announcement owned(Long id, AuthUser u) {

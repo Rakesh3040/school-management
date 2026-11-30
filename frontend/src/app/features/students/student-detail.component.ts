@@ -6,19 +6,23 @@ import { AuthService } from '../../core/auth.service';
 import { Page } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
+import { ProfilePhotoComponent } from '../../shared/profile-photo.component';
 import { ConfirmService } from '../../shared/feedback';
 import { inr, todayIso } from '../../shared/format';
 
 @Component({
   selector: 'app-student-detail',
-  imports: [DatePipe, RouterLink, BadgeComponent],
+  imports: [DatePipe, RouterLink, BadgeComponent, ProfilePhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       @if (s(); as s) {
         <header class="page-head">
-          <div><h1>{{ s.firstName }} {{ s.lastName }}</h1>
-            <p class="muted">Admission {{ s.admissionNumber }} · Class {{ s.className ?? '—' }}{{ s.sectionName ? ' – ' + s.sectionName : '' }} · <app-badge [value]="s.status" /></p></div>
+          <div class="student-title">
+            <app-profile-photo resourcePath="/students" [recordId]="s.id" [hasPhoto]="s.hasPhoto" [name]="s.firstName + ' ' + s.lastName" [diameter]="58" />
+            <div><h1>{{ s.firstName }} {{ s.lastName }}</h1>
+              <p class="muted">Admission {{ s.admissionNumber }} · Class {{ s.className ?? '—' }}{{ s.sectionName ? ' – ' + s.sectionName : '' }} · <app-badge [value]="s.status" /></p></div>
+          </div>
           <div class="row"><a class="btn" routerLink="/students">Back</a>
             @if (auth.has('ADMIN') && !accountMade()) { <button class="btn" (click)="createAccount()">Create login</button> }</div>
         </header>
@@ -40,6 +44,20 @@ import { inr, todayIso } from '../../shared/format';
               <div class="table-wrap"><table class="table"><thead><tr><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Status</th></tr></thead>
                 <tbody>@for (m of marks(); track m.id) { <tr><td>{{ m.examName }}</td><td>{{ m.subjectName }}</td><td>{{ m.marksObtained }} / {{ m.maxMarks }}</td><td>{{ m.grade }}</td><td><app-badge [value]="m.status" /></td></tr> }
                   @empty { <tr><td colspan="5" class="empty">No marks yet.</td></tr> }</tbody></table></div></section>
+
+            @if (auth.has('ADMIN')) {
+              <section class="card"><div class="card-title"><h2>Record history</h2></div>
+                @if (historyError()) { <p class="error-text" role="alert">{{ historyError() }}</p> }
+                <div class="list">
+                  @for (entry of history(); track entry.id) {
+                    <article class="history-entry">
+                      <div class="history-meta"><strong>{{ entry.action }}</strong><span class="muted small">{{ entry.createdAt | date: 'd MMM y, h:mm a' }} · {{ entry.username ?? ('User ' + entry.userId) }}</span></div>
+                      <div class="history-values"><span><strong>Before</strong><code>{{ entry.oldValue ?? '—' }}</code></span><span><strong>After</strong><code>{{ entry.newValue ?? '—' }}</code></span></div>
+                    </article>
+                  } @empty { @if (!historyError()) { <p class="muted">No changes recorded.</p> } }
+                </div>
+              </section>
+            }
           </div>
 
           <div class="stack">
@@ -70,7 +88,14 @@ import { inr, todayIso } from '../../shared/format';
         </div>
       } @else { <p class="empty">Loading…</p> }
     </div>`,
-  styles: [`.kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; } dt { color: var(--text-2); } dd { margin: 0; } .top { margin-top: 14px; }`],
+  styles: [`.student-title { display: flex; align-items: center; gap: 14px; } .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; } dt { color: var(--text-2); } dd { margin: 0; } .top { margin-top: 14px; }
+    .history-entry { padding: 12px 0; border-top: 1px solid var(--border); }
+    .history-entry:first-child { border-top: 0; }
+    .history-meta, .history-values { display: flex; justify-content: space-between; gap: 12px; }
+    .history-values { margin-top: 8px; }
+    .history-values span { display: grid; gap: 4px; min-width: 0; max-width: 49%; }
+    code { overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text-2); font: .78rem/1.45 ui-monospace, monospace; }
+    @media (max-width: 560px) { .history-meta, .history-values { flex-direction: column; } .history-values span { max-width: 100%; } }`],
 })
 export class StudentDetailComponent implements OnInit {
   id = input.required<string>();
@@ -82,6 +107,8 @@ export class StudentDetailComponent implements OnInit {
 
   readonly s = signal<any | null>(null);
   readonly marks = signal<any[]>([]);
+  readonly history = signal<any[]>([]);
+  readonly historyError = signal<string | null>(null);
   readonly att = signal<any | null>(null);
   readonly fee = signal<any | null>(null);
   readonly found = signal<any[]>([]);
@@ -95,6 +122,12 @@ export class StudentDetailComponent implements OnInit {
     const to = todayIso(), from = to.slice(0, 8) + '01';
     this.api.get<any>('/attendance', { studentId: id, fromDate: from, toDate: to }).subscribe(r => this.att.set(r.summary));
     if (this.auth.has('ADMIN')) this.api.get<any>('/fees/summary', { studentId: id }).subscribe(f => this.fee.set(f));
+    if (this.auth.has('ADMIN')) {
+      this.api.page<any>('/audit-logs', { entityType: 'Student', entityId: id, page: 0, size: 10, sort: 'createdAt,desc' }).subscribe({
+        next: result => this.history.set(result.content),
+        error: err => this.historyError.set(errorMessage(err)),
+      });
+    }
   }
 
   private reload(id = Number(this.id())) { this.api.get<any>(`/students/${id}`).subscribe(s => this.s.set(s)); }

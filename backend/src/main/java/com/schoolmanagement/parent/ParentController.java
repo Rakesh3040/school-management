@@ -28,7 +28,7 @@ public class ParentController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public PageResponse<ParentResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<ParentResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                              @RequestParam(required = false) String sort, @RequestParam(required = false) String search,
                                              @RequestParam(required = false) String status) {
         return PageResponse.from(service.search(search, status, pages.of(page, size, sort, SORTS, "firstName")));

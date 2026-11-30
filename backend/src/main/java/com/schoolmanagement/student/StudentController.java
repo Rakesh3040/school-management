@@ -3,8 +3,11 @@ package com.schoolmanagement.student;
 import com.schoolmanagement.common.response.ApiResponse;
 import com.schoolmanagement.common.response.PageResponse;
 import com.schoolmanagement.common.web.PageHelper;
+import com.schoolmanagement.file.PhotoStorageService;
 import com.schoolmanagement.student.StudentDtos.*;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +40,7 @@ public class StudentController {
     /** Result is already scoped by role: admin = school, teacher = assigned classes, parent = children, student = self. */
     @GetMapping
     public PageResponse<StudentListResponse> list(@RequestParam(defaultValue = "0") int page,
-                                                  @RequestParam(defaultValue = "25") int size,
+                                                  @RequestParam(defaultValue = "10") int size,
                                                   @RequestParam(required = false) String sort,
                                                   @RequestParam(required = false) String search,
                                                   @RequestParam(required = false) Long classId,
@@ -50,6 +53,21 @@ public class StudentController {
     @GetMapping("/{id}")
     public StudentResponse get(@PathVariable Long id) {
         return service.get(id);
+    }
+
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<Resource> photo(@PathVariable Long id) {
+        PhotoStorageService.Photo photo = service.photo(id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(photo.contentType()).body(photo.resource());
+    }
+
+    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Void> updatePhoto(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
+        service.updatePhoto(id, file);
+        return ApiResponse.ok(null, "Student photo saved");
     }
 
     @PostMapping

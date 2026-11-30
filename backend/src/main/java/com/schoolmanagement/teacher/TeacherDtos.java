@@ -18,7 +18,7 @@ public final class TeacherDtos {
 
     public record TeacherResponse(Long id, String employeeCode, String firstName, String lastName, String name, String email,
                                   String phone, String qualification, LocalDate joiningDate, String department,
-                                  String designation, String status) {}
+                                  String designation, String status, boolean hasPhoto) {}
 
     public record TeacherSubjectRequest(@NotNull Long teacherId, @NotNull Long subjectId, @NotNull Long classId,
                                         @NotNull Long sectionId) {}

@@ -20,6 +20,7 @@ public class AcademicRepositories {
     public interface AcademicYearRepository extends JpaRepository<AcademicYear, Long> {
         Optional<AcademicYear> findByIdAndSchoolId(Long id, Long schoolId);
         List<AcademicYear> findBySchoolIdOrderByStartDateDesc(Long schoolId);
+        Page<AcademicYear> findBySchoolId(Long schoolId, Pageable pageable);
         Optional<AcademicYear> findFirstBySchoolIdAndCurrentYearTrue(Long schoolId);
 
         @Modifying

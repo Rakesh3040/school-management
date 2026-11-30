@@ -9,7 +9,7 @@ export interface Choice { value: any; label: string; }
 export interface FieldConfig {
   key: string;
   label: string;
-  type?: 'text' | 'email' | 'number' | 'date' | 'time' | 'select' | 'textarea' | 'checkbox';
+  type?: 'text' | 'email' | 'number' | 'date' | 'time' | 'select' | 'textarea' | 'checkbox' | 'photo';
   required?: boolean;
   lookup?: LookupKind;
   options?: Choice[];
@@ -51,6 +51,7 @@ export interface CrudConfig {
   subtitle?: string;
   entity: string;
   endpoint: string;
+  listEndpoint?: string;
   columns: ColumnConfig[];
   fields: FieldConfig[];
   filters?: FilterConfig[];

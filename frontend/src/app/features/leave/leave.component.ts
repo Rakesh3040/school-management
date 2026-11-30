@@ -73,7 +73,7 @@ export class LeaveComponent {
   readonly tab = signal<'mine' | 'queue'>(this.auth.has('ADMIN') ? 'queue' : 'mine');
   readonly sub = computed(() => this.auth.has('PARENT') ? 'Leave requests for your child.' : this.auth.has('ADMIN') ? 'Review leave requests.' : this.auth.has('TEACHER') ? 'Your leave, and requests from your class.' : 'Apply for leave and track approval.');
   readonly rows = signal<any[]>([]); readonly total = signal(0); readonly pages = signal(0);
-  readonly page = signal(0); readonly size = signal(25); readonly loading = signal(false); readonly busy = signal(false);
+  readonly page = signal(0); readonly size = signal(10); readonly loading = signal(false); readonly busy = signal(false);
   readonly applying = signal(false); readonly deciding = signal<any | null>(null); readonly reply = signal('');
   readonly fileName = signal(''); private fileUrl: string | null = null;
   form = new FormGroup({ leaveType: new FormControl('Sick', { nonNullable: true }), fromDate: new FormControl('', Validators.required), toDate: new FormControl('', Validators.required), reason: new FormControl('', Validators.required) });

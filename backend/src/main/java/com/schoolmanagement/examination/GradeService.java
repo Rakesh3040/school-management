@@ -46,6 +46,7 @@ public class GradeService {
                 throw new BadRequestException("Grade ranges overlap: " + sorted.get(i - 1).gradeName() + " / " + sorted.get(i).gradeName());
             }
         }
+        List<GradeDto> old = list(schoolId);
         repo.deleteBySchoolId(schoolId);
         repo.flush();
         for (GradeDto d : grades) {
@@ -56,7 +57,7 @@ public class GradeService {
             g.setMaxPercent(d.maxPercent());
             repo.save(g);
         }
-        audit.log("UPDATE", "Grading", schoolId, null, grades.size() + " grade rules");
+        audit.logChange("UPDATE", "Grading", schoolId, old, list(schoolId));
         return grades;
     }
 

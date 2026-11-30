@@ -30,19 +30,19 @@ public class LeaveController {
     }
 
     @GetMapping("/mine") @PreAuthorize("hasAnyRole('STUDENT','TEACHER')")
-    public PageResponse<LeaveResponse> mine(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<LeaveResponse> mine(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                             @RequestParam(required = false) String status) {
         return PageResponse.from(service.mine(status, pages.of(page, size, "createdAt,desc", SORTS, "createdAt")));
     }
 
     @GetMapping("/student/{studentId}") @PreAuthorize("hasAnyRole('PARENT','ADMIN','TEACHER')")
     public PageResponse<LeaveResponse> ofStudent(@PathVariable Long studentId, @RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "25") int size, @RequestParam(required = false) String status) {
+                                                 @RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String status) {
         return PageResponse.from(service.ofStudent(studentId, status, pages.of(page, size, "createdAt,desc", SORTS, "createdAt")));
     }
 
     @GetMapping @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
-    public PageResponse<LeaveResponse> queue(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<LeaveResponse> queue(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                              @RequestParam(required = false) String status) {
         return PageResponse.from(service.queue(status, pages.of(page, size, "createdAt,desc", SORTS, "createdAt")));
     }

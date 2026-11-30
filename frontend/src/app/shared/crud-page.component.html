@@ -48,7 +48,12 @@
                     @case ('datetime') { {{ cell(row, col) | date: 'd MMM y, h:mm a' }} }
                     @case ('money') { {{ cell(row, col) | number: '1.0-2' }} }
                     @default {
-                      @if (first && cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }
+                      @if (first && showProfilePhotos()) {
+                        <span class="person-cell">
+                          <app-profile-photo [resourcePath]="cfg.endpoint" [recordId]="row.id" [hasPhoto]="row.hasPhoto" [name]="row.name" />
+                          @if (cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { <span>{{ cell(row, col) }}</span> }
+                        </span>
+                      } @else if (first && cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }
                     }
                   }
                 </td>
@@ -62,7 +67,7 @@
               }
             </tr>
           } @empty {
-            <tr><td [attr.colspan]="cfg.columns.length + 1" class="empty">{{ loading() ? 'Loading…' : (cfg.emptyText ?? 'Nothing here yet.') }}</td></tr>
+            <tr><td [attr.colspan]="cfg.columns.length + 1" class="empty" [attr.role]="loadError() ? 'alert' : null">{{ loading() ? 'Loading…' : (loadError() ?? cfg.emptyText ?? 'Nothing here yet.') }}</td></tr>
           }
         </tbody>
       </table>
@@ -74,7 +79,10 @@
         <article class="rec">
           @for (col of cfg.columns; track col.key; let first = $first) {
             @if (first) {
-              <h3>@if (cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }</h3>
+              <h3 class="person-card-heading">
+                @if (showProfilePhotos()) { <app-profile-photo [resourcePath]="cfg.endpoint" [recordId]="row.id" [hasPhoto]="row.hasPhoto" [name]="row.name" /> }
+                @if (cfg.rowLink) { <a [routerLink]="cfg.rowLink(row)">{{ cell(row, col) }}</a> } @else { {{ cell(row, col) }} }
+              </h3>
             } @else {
               <div class="kv"><span class="muted">{{ col.label }}</span>
                 <span>@switch (col.type) {
@@ -95,7 +103,7 @@
           }
         </article>
       } @empty {
-        <p class="empty">{{ loading() ? 'Loading…' : (cfg.emptyText ?? 'Nothing here yet.') }}</p>
+        <p class="empty" [attr.role]="loadError() ? 'alert' : null">{{ loading() ? 'Loading…' : (loadError() ?? cfg.emptyText ?? 'Nothing here yet.') }}</p>
       }
     </div>
 
@@ -107,7 +115,7 @@
 </div>
 
 @if (formOpen()) {
-  <app-modal [title]="(editing() ? 'Edit ' : 'Add ') + cfg.entity.toLowerCase()" [wide]="cfg.fields.length > 8" (closed)="formOpen.set(false)">
+  <app-modal [title]="(editing() ? 'Edit ' : 'Add ') + cfg.entity.toLowerCase()" [wide]="cfg.fields.length > 8" (closed)="cancelForm()">
     <form [formGroup]="form" (ngSubmit)="save()" id="crud-form" novalidate>
       <div class="form-grid">
         @for (f of cfg.fields; track f.key) {
@@ -117,6 +125,15 @@
             } @else {
               <label [attr.for]="'f-' + f.key">{{ f.label }}@if (f.required) { <span aria-hidden="true"> *</span> }</label>
               @switch (f.type) {
+                @case ('photo') {
+                  <div class="photo-field">
+                    <app-profile-photo [resourcePath]="cfg.endpoint" [recordId]="editing()?.id ?? null" [hasPhoto]="editing()?.hasPhoto ?? false" [name]="photoName()" [previewUrl]="photoPreview()" [diameter]="72" />
+                    <div>
+                      <input class="input" type="file" accept="image/png,image/jpeg" [attr.aria-label]="'Upload ' + f.label" (change)="selectPhoto($event)" />
+                      <small class="muted">PNG or JPEG, up to 2 MB. Preview appears before saving.</small>
+                    </div>
+                  </div>
+                }
                 @case ('select') {
                   <select class="input" [id]="'f-' + f.key" [formControlName]="f.key" [class.invalid]="invalid(f)">
                     <option [ngValue]="null">Select…</option>
@@ -127,14 +144,14 @@
                 @default { <input class="input" [id]="'f-' + f.key" [type]="f.type ?? 'text'" [formControlName]="f.key" [class.invalid]="invalid(f)" [attr.min]="f.min" [attr.max]="f.max" /> }
               }
             }
-            @if (invalid(f)) { <span class="error-text">{{ form.controls[f.key].errors?.['email'] ? 'Enter a valid email' : form.controls[f.key].errors?.['pattern'] ? 'Invalid format' : 'This field is required' }}</span> }
+            @if (f.type !== 'photo' && invalid(f)) { <span class="error-text">{{ form.controls[f.key].errors?.['email'] ? 'Enter a valid email' : form.controls[f.key].errors?.['pattern'] ? 'Invalid format' : 'This field is required' }}</span> }
             @if (f.help) { <span class="muted small">{{ f.help }}</span> }
           </div>
         }
       </div>
     </form>
     <ng-container footer>
-      <button class="btn" type="button" (click)="formOpen.set(false)">Cancel</button>
+      <button class="btn" type="button" (click)="cancelForm()">Cancel</button>
       <button class="btn primary" type="submit" form="crud-form" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
     </ng-container>
   </app-modal>

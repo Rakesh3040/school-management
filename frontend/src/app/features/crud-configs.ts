@@ -39,6 +39,7 @@ export const STUDENTS: CrudConfig = {
     { key: 'status', label: 'Status', type: 'select', options: STUDENT_STATUS, default: 'ACTIVE' },
     { key: 'address', label: 'Address', full: true },
     { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'postalCode', label: 'Postal code' },
+    { key: 'photo', label: 'Profile photo', type: 'photo', full: true },
   ],
   create: ['ADMIN'], edit: ['ADMIN'], remove: ['ADMIN'], detailOnEdit: true,
   rowLink: r => ['/students', r.id],
@@ -60,8 +61,10 @@ export const TEACHERS: CrudConfig = {
     { key: 'phone', label: 'Phone', pattern: PHONE }, { key: 'qualification', label: 'Qualification' },
     { key: 'joiningDate', label: 'Joining date', type: 'date' }, { key: 'department', label: 'Department' },
     { key: 'designation', label: 'Designation' }, { key: 'status', label: 'Status', type: 'select', options: STATUS, default: 'ACTIVE' },
+    { key: 'photo', label: 'Profile photo', type: 'photo', full: true },
   ],
   create: ['ADMIN'], edit: ['ADMIN'], remove: ['ADMIN'],
+  rowLink: r => ['/teachers', r.id],
 };
 
 export const PARENTS: CrudConfig = {
@@ -126,7 +129,7 @@ export const SUBJECTS: CrudConfig = {
 };
 
 export const YEARS: CrudConfig = {
-  title: 'Academic years', entity: 'Academic year', endpoint: '/academic-years', paged: false,
+  title: 'Academic years', entity: 'Academic year', endpoint: '/academic-years', listEndpoint: '/academic-years/page',
   columns: [
     { key: 'name', label: 'Year' }, { key: 'startDate', label: 'Starts', type: 'date' }, { key: 'endDate', label: 'Ends', type: 'date' },
     { key: 'currentYear', label: 'Current', get: r => (r.currentYear ? 'Current' : ''), type: 'badge' },
@@ -140,7 +143,7 @@ export const YEARS: CrudConfig = {
 
 export const TEACHER_ASSIGNMENTS: CrudConfig = {
   title: 'Teacher assignments', subtitle: 'Which teacher teaches which subject in which class and section. Teachers only see what is assigned here.',
-  entity: 'Assignment', endpoint: '/teacher-subjects', paged: false,
+  entity: 'Assignment', endpoint: '/teacher-subjects', listEndpoint: '/teacher-subjects/page',
   columns: [
     { key: 'teacherName', label: 'Teacher' }, { key: 'subjectName', label: 'Subject' },
     { key: 'className', label: 'Class' }, { key: 'sectionName', label: 'Section' },
@@ -234,7 +237,8 @@ export const AUDIT_LOGS: CrudConfig = {
   columns: [
     { key: 'createdAt', label: 'When', type: 'datetime', sort: 'createdAt' }, { key: 'action', label: 'Action', sort: 'action' },
     { key: 'entityType', label: 'Record', sort: 'entityType' }, { key: 'entityId', label: 'ID' },
-    { key: 'userId', label: 'User' }, { key: 'ipAddress', label: 'IP address' },
+    { key: 'userId', label: 'User ID' }, { key: 'username', label: 'Username' }, { key: 'ipAddress', label: 'IP address' },
+    { key: 'oldValue', label: 'Previous values' }, { key: 'newValue', label: 'Updated values' },
   ],
   filters: [{
     key: 'action', label: 'Any action',

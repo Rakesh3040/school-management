@@ -9,3 +9,7 @@
 .rec:first-child { border-top: 0; }
 .kv { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
 .rec-actions { margin-top: 6px; }
+.person-cell, .person-card-heading { display: inline-flex; align-items: center; gap: 10px; }
+.photo-field { display: flex; align-items: center; gap: 16px; }
+.photo-field small { display: block; margin-top: 6px; }
+@media (max-width: 520px) { .photo-field { align-items: flex-start; flex-direction: column; } }

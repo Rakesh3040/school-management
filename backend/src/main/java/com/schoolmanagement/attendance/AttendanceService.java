@@ -11,6 +11,8 @@ import com.schoolmanagement.security.AuthUser;
 import com.schoolmanagement.security.CurrentUser;
 import com.schoolmanagement.user.Role;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +48,34 @@ public class AttendanceService {
         return repo.roster(CurrentUser.schoolId(), classId, sectionId, date);
     }
 
+    @Transactional(readOnly = true)
+    public RosterPage rosterPage(Long classId, Long sectionId, LocalDate date, String search, Pageable pageable) {
+        guard.assertCanManageClassSection(classId, sectionId);
+        String query = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        Integer rollNumber = null;
+        try {
+            if (!query.isEmpty()) rollNumber = Integer.valueOf(query);
+        } catch (NumberFormatException ignored) {
+            // A nonnumeric query searches names only.
+        }
+        Page<AttendanceRow> page = repo.rosterPage(CurrentUser.schoolId(), classId, sectionId, date,
+                query, "%" + query + "%", rollNumber, pageable);
+        Map<String, Long> counts = new HashMap<>();
+        long total = 0;
+        for (Object[] row : repo.rosterCounts(CurrentUser.schoolId(), classId, sectionId, date)) {
+            String status = (String) row[0];
+            long count = (Long) row[1];
+            counts.put(status, count);
+            total += count;
+        }
+        RosterSummary summary = new RosterSummary(total, counts.getOrDefault("PRESENT", 0L),
+                counts.getOrDefault("ABSENT", 0L), counts.getOrDefault("LATE", 0L),
+                counts.getOrDefault("HALF_DAY", 0L), counts.getOrDefault("LEAVE", 0L),
+                counts.getOrDefault(null, 0L));
+        return new RosterPage(page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(),
+                page.getTotalPages(), summary);
+    }
+
     /** Upserts a whole class for one date. One row per student per day (DB unique key as a backstop). */
     public Map<String, Object> mark(MarkRequest r) {
         AuthUser u = CurrentUser.get();
@@ -58,23 +88,44 @@ public class AttendanceService {
         }
         if (r.date().getDayOfWeek() == DayOfWeek.SUNDAY) throw new BadRequestException("Sunday is not a school day");
 
-        Set<Long> roster = repo.roster(u.schoolId(), r.classId(), r.sectionId(), r.date()).stream()
+        List<AttendanceRow> rosterRows = repo.roster(u.schoolId(), r.classId(), r.sectionId(), r.date());
+        Set<Long> roster = rosterRows.stream()
                 .map(AttendanceRow::studentId).collect(Collectors.toSet());
         Map<Long, Attendance> existing = repo.findForClassDate(r.classId(), r.sectionId(), r.date()).stream()
                 .collect(Collectors.toMap(Attendance::getStudentId, a -> a));
 
+        if (r.entries().isEmpty() && !r.markAllPresent()) {
+            throw new BadRequestException("Select attendance statuses before saving");
+        }
+        Map<Long, Entry> entries = new LinkedHashMap<>();
+        if (r.markAllPresent()) {
+            for (AttendanceRow row : rosterRows) {
+                entries.put(row.studentId(), new Entry(row.studentId(), AttendanceStatus.PRESENT, row.remarks()));
+            }
+        }
+        Set<Long> seen = new HashSet<>();
+        for (Entry entry : r.entries()) {
+            if (!roster.contains(entry.studentId())) {
+                throw new BadRequestException("Student " + entry.studentId() + " is not in this class/section");
+            }
+            if (!seen.add(entry.studentId())) {
+                throw new BadRequestException("Student " + entry.studentId() + " appears twice");
+            }
+            entries.put(entry.studentId(), entry);
+        }
+
         int created = 0, updated = 0;
         List<Long> absentStudents = new ArrayList<>();
-        Set<Long> seen = new HashSet<>();
-        for (Entry e : r.entries()) {
+        List<AttendanceAuditValue> oldValues = new ArrayList<>(), newValues = new ArrayList<>();
+        for (Entry e : entries.values()) {
             if (!roster.contains(e.studentId())) {
                 throw new BadRequestException("Student " + e.studentId() + " is not in this class/section");
             }
-            if (!seen.add(e.studentId())) {
-                throw new BadRequestException("Student " + e.studentId() + " appears twice");
-            }
             Attendance a = existing.get(e.studentId());
-            if (a == null) {
+            boolean isNew = a == null;
+            String oldStatus = a == null ? null : a.getStatus();
+            String oldRemarks = a == null ? null : a.getRemarks();
+            if (isNew) {
                 a = new Attendance();
                 a.setSchoolId(u.schoolId());
                 a.setStudentId(e.studentId());
@@ -82,8 +133,12 @@ public class AttendanceService {
                 a.setSectionId(r.sectionId());
                 a.setAttendanceDate(r.date());
                 created++;
-            } else if (!a.getStatus().equals(e.status().name())) {
+            } else if (!Objects.equals(oldStatus, e.status().name()) || !Objects.equals(oldRemarks, e.remarks())) {
                 updated++;
+            }
+            if (isNew || !Objects.equals(oldStatus, e.status().name()) || !Objects.equals(oldRemarks, e.remarks())) {
+                oldValues.add(new AttendanceAuditValue(e.studentId(), oldStatus, oldRemarks));
+                newValues.add(new AttendanceAuditValue(e.studentId(), e.status().name(), e.remarks()));
             }
             boolean newlyAbsent = e.status() == AttendanceStatus.ABSENT && (a.getStatus() == null || !"ABSENT".equals(a.getStatus()));
             a.setStatus(e.status().name());
@@ -92,8 +147,10 @@ public class AttendanceService {
             repo.save(a);
             if (newlyAbsent) absentStudents.add(e.studentId());
         }
-        audit.log("ATTENDANCE_UPDATE", "Attendance", r.classId() + "/" + r.sectionId(), null,
-                r.date() + ": " + created + " new, " + updated + " changed");
+        if (!oldValues.isEmpty()) {
+            audit.logChange("ATTENDANCE_UPDATE", "Attendance", r.classId() + "/" + r.sectionId() + "/" + r.date(),
+                    Map.of("date", r.date(), "records", oldValues), Map.of("date", r.date(), "records", newValues));
+        }
         // after-commit, async: a failing message provider can never fail attendance saving
         notifier.toParentsOnly(u.schoolId(), absentStudents, "Attendance alert",
                 "Your child was marked absent on " + r.date() + ".", NotificationType.ATTENDANCE);
@@ -118,13 +175,17 @@ public class AttendanceService {
         }
         long present = counts.getOrDefault("PRESENT", 0L), absent = counts.getOrDefault("ABSENT", 0L);
         long late = counts.getOrDefault("LATE", 0L), half = counts.getOrDefault("HALF_DAY", 0L);
-        long total = present + absent + late + half;
-        double pct = total == 0 ? 0 : Math.round((present + late + half * 0.5) * 1000.0 / total) / 10.0;
-        return new Summary(total, present, absent, late, half, pct);
+        long leave = counts.getOrDefault("LEAVE", 0L);
+        long total = present + absent + late + half + leave;
+        long eligibleDays = total - leave;
+        double pct = eligibleDays == 0 ? 0 : Math.round((present + late + half * 0.5) * 1000.0 / eligibleDays) / 10.0;
+        return new Summary(total, present, absent, late, half, leave, pct);
     }
 
     private void validateRange(LocalDate from, LocalDate to) {
         if (to.isBefore(from)) throw new BadRequestException("toDate is before fromDate");
         if (from.plusDays(MAX_RANGE_DAYS).isBefore(to)) throw new BadRequestException("Date range too large (max one year)");
     }
+
+    private record AttendanceAuditValue(Long studentId, String status, String remarks) {}
 }

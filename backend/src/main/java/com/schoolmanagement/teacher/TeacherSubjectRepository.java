@@ -41,6 +41,24 @@ public interface TeacherSubjectRepository extends JpaRepository<TeacherSubject, 
             """)
     List<TeacherSubjectResponse> findDetailed(@Param("sid") Long schoolId, @Param("teacherId") Long teacherId);
 
+    @Query(value = """
+            select new com.schoolmanagement.teacher.TeacherSubjectResponse(ts.id, ts.teacherId,
+                   concat(t.firstName, ' ', t.lastName), ts.subjectId, sub.subjectName,
+                   ts.classId, c.name, ts.sectionId, sec.name)
+            from TeacherSubject ts
+            join Teacher t on t.id = ts.teacherId
+            join com.schoolmanagement.academic.Subject sub on sub.id = ts.subjectId
+            join com.schoolmanagement.academic.SchoolClass c on c.id = ts.classId
+            join com.schoolmanagement.academic.Section sec on sec.id = ts.sectionId
+            where ts.schoolId = :sid and (:teacherId is null or ts.teacherId = :teacherId)
+            """,
+            countQuery = """
+            select count(ts) from TeacherSubject ts
+            where ts.schoolId = :sid and (:teacherId is null or ts.teacherId = :teacherId)
+            """)
+    Page<TeacherSubjectResponse> findDetailedPaged(@Param("sid") Long schoolId, @Param("teacherId") Long teacherId,
+                                                  Pageable pageable);
+
     @Query("""
             select new com.schoolmanagement.teacher.ScopeItem(c.id, c.name, sec.id, sec.name)
             from com.schoolmanagement.academic.Section sec

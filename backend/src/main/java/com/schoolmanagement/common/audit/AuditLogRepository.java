@@ -13,7 +13,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             where a.schoolId = :schoolId
               and (:action = '' or a.action = :action)
               and (:entityType = '' or a.entityType = :entityType)
+              and (:entityId = '' or a.entityId = :entityId)
             """)
     Page<AuditLog> search(@Param("schoolId") Long schoolId, @Param("action") String action,
-                          @Param("entityType") String entityType, Pageable pageable);
+                          @Param("entityType") String entityType, @Param("entityId") String entityId, Pageable pageable);
 }

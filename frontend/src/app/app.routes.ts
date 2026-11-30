@@ -25,6 +25,7 @@ export const routes: Routes = [
       { path: 'students/import', canActivate: [roleGuard], data: { roles: ['ADMIN'] }, loadComponent: () => import('./features/students/student-import.component').then(m => m.StudentImportComponent) },
       { path: 'students/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'TEACHER'] }, loadComponent: () => import('./features/students/student-detail.component').then(m => m.StudentDetailComponent) },
       crud('teachers', C.TEACHERS, ['ADMIN']),
+      { path: 'teachers/:id', canActivate: [roleGuard], data: { roles: ['ADMIN'] }, loadComponent: () => import('./features/teachers/teacher-detail.component').then(m => m.TeacherDetailComponent) },
       crud('parents', C.PARENTS, ['ADMIN']),
       crud('classes', C.CLASSES, ['ADMIN']),
       crud('sections', C.SECTIONS, ['ADMIN']),

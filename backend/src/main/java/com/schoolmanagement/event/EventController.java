@@ -42,7 +42,7 @@ public class EventController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public PageResponse<EventResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<EventResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                             @RequestParam(required = false) String sort, @RequestParam(defaultValue = "false") boolean upcomingOnly) {
         AuthUser u = CurrentUser.get();
         String audience = switch (u.role()) { case STUDENT -> "STUDENTS"; case TEACHER -> "TEACHERS"; case PARENT -> "PARENTS"; case ADMIN -> "ADMINS"; };
@@ -56,23 +56,25 @@ public class EventController {
         e.setSchoolId(CurrentUser.schoolId());
         apply(e, r);
         e = repo.save(e);
-        audit.log("CREATE", "Event", e.getId(), null, e.getTitle());
+        audit.logChange("CREATE", "Event", e.getId(), null, toDto(e));
         return ApiResponse.ok(toDto(e), "Event created");
     }
 
     @PutMapping("/{id}") @PreAuthorize("hasRole('ADMIN')") @Transactional
     public ApiResponse<EventResponse> update(@PathVariable Long id, @Valid @RequestBody EventRequest r) {
         SchoolEvent e = repo.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Event", id));
+        EventResponse old = toDto(e);
         apply(e, r);
-        audit.log("UPDATE", "Event", id, null, e.getTitle());
+        audit.logChange("UPDATE", "Event", id, old, toDto(e));
         return ApiResponse.ok(toDto(e), "Event updated");
     }
 
     @DeleteMapping("/{id}") @PreAuthorize("hasRole('ADMIN')") @Transactional
     public ApiResponse<Void> delete(@PathVariable Long id) {
         SchoolEvent e = repo.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Event", id));
+        EventResponse old = toDto(e);
         repo.delete(e);
-        audit.log("DELETE", "Event", id, e.getTitle(), null);
+        audit.logChange("DELETE", "Event", id, old, null);
         return ApiResponse.ok(null, "Event deleted");
     }
 

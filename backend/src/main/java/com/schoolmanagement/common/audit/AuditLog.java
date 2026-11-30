@@ -12,6 +12,8 @@ import lombok.Setter;
 public class AuditLog extends TenantEntity {
     @Column(name = "user_id")
     private Long userId;
+    @Column(length = 80)
+    private String username;
     @Column(nullable = false, length = 30)
     private String action;
     @Column(name = "entity_type", length = 50)

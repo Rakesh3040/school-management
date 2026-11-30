@@ -35,7 +35,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query(value = """
             select new com.schoolmanagement.student.StudentListResponse(
                 s.id, s.studentCode, s.admissionNumber, concat(s.firstName, ' ', s.lastName),
-                c.name, sec.name, s.rollNumber, s.phone, s.status, s.classId, s.sectionId)
+                c.name, sec.name, s.rollNumber, s.phone, s.status, s.profilePhoto is not null, s.classId, s.sectionId)
             from Student s
             left join SchoolClass c on c.id = s.classId
             left join Section sec on sec.id = s.sectionId

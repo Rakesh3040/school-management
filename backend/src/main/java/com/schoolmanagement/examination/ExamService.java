@@ -72,15 +72,16 @@ public class ExamService {
         e.setSchoolId(CurrentUser.schoolId());
         apply(e, r);
         e = exams.save(e);
-        audit.log("CREATE", "Exam", e.getId(), null, e.getName());
+        audit.logChange("CREATE", "Exam", e.getId(), null, toDto(e));
         return toDto(e);
     }
 
     public ExamResponse update(Long id, ExamRequest r) {
         Exam e = exams.findByIdAndSchoolId(id, CurrentUser.schoolId()).orElseThrow(() -> new ResourceNotFoundException("Exam", id));
         if (r.endDate().isBefore(r.startDate())) throw new BadRequestException("End date is before start date");
+        ExamResponse old = toDto(e);
         apply(e, r);
-        audit.log("UPDATE", "Exam", id, null, e.getName());
+        audit.logChange("UPDATE", "Exam", id, old, toDto(e));
         return toDto(e);
     }
 
@@ -89,8 +90,9 @@ public class ExamService {
         if (!schedules.find(e.getSchoolId(), id, null).isEmpty()) {
             throw new ConflictException("Remove the exam schedules first");
         }
+        ExamResponse old = toDto(e);
         exams.delete(e);
-        audit.log("DELETE", "Exam", id, e.getName(), null);
+        audit.logChange("DELETE", "Exam", id, old, null);
     }
 
     // ------------------------------------------------------------ schedules
@@ -129,14 +131,15 @@ public class ExamService {
         es.setEndTime(r.endTime());
         es.setMaxMarks(r.maxMarks());
         es.setPassMarks(r.passMarks());
-        schedules.save(es);
-        audit.log("CREATE", "ExamSchedule", es.getId(), null, e.getName());
+        es = schedules.save(es);
+        audit.logChange("CREATE", "ExamSchedule", es.getId(), null, scheduleSnapshot(es));
     }
 
     public void deleteSchedule(Long scheduleId) {
         ExamSchedule es = schedule(scheduleId);
+        ExamScheduleSnapshot old = scheduleSnapshot(es);
         schedules.delete(es);
-        audit.log("DELETE", "ExamSchedule", scheduleId, null, null);
+        audit.logChange("DELETE", "ExamSchedule", scheduleId, old, null);
     }
 
     @Transactional(readOnly = true)
@@ -181,6 +184,7 @@ public class ExamService {
                 throw new BadRequestException("Marks must be between 0 and " + es.getMaxMarks());
             }
             StudentMark m = existing.get(e.studentId());
+            boolean isNew = m == null;
             if (m != null && "PUBLISHED".equals(m.getStatus()) && u.role() != Role.ADMIN) {
                 throw new AccessDeniedException("Published marks can only be changed by an administrator");
             }
@@ -190,21 +194,22 @@ public class ExamService {
                 m.setExamScheduleId(scheduleId);
                 m.setStudentId(e.studentId());
             }
-            BigDecimal old = m.getMarksObtained();
+            StudentMarkSnapshot old = isNew ? null : markSnapshot(m);
             BigDecimal percent = e.marksObtained().multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(es.getMaxMarks()), 2, RoundingMode.HALF_UP);
             m.setMarksObtained(e.marksObtained());
             m.setGrade(grades.gradeFor(u.schoolId(), percent));
             m.setRemarks(e.remarks());
             m.setStatus(status);
             m.setEnteredBy(u.id());
-            marks.save(m);
+            m = marks.save(m);
             saved++;
-            if (old != null && old.compareTo(e.marksObtained()) != 0) {
-                audit.log("MARK_UPDATE", "StudentMark", m.getId(), old.toPlainString(), e.marksObtained().toPlainString());
+            StudentMarkSnapshot updated = markSnapshot(m);
+            if (!Objects.equals(old, updated)) {
+                audit.logChange(isNew ? "CREATE" : "MARK_UPDATE", "StudentMark", m.getId(), old, updated);
             }
             if (r.publish()) publishedFor.add(e.studentId());
         }
-        audit.log("ENTER_MARKS", "ExamSchedule", scheduleId, null, saved + " marks " + status);
+        audit.logChange("ENTER_MARKS", "ExamSchedule", scheduleId, null, new MarksEntrySnapshot(saved, status));
         notifier.toStudentsAndParents(u.schoolId(), publishedFor, "Results published",
                 "New exam marks are available.", NotificationType.EXAM);
         return Map.of("saved", saved, "status", status);
@@ -234,4 +239,21 @@ public class ExamService {
     static ExamResponse toDto(Exam e) {
         return new ExamResponse(e.getId(), e.getName(), e.getAcademicYearId(), e.getStartDate(), e.getEndDate(), e.getStatus());
     }
+
+    private static ExamScheduleSnapshot scheduleSnapshot(ExamSchedule es) {
+        return new ExamScheduleSnapshot(es.getExamId(), es.getClassId(), es.getSubjectId(), es.getExamDate(),
+                es.getStartTime(), es.getEndTime(), es.getMaxMarks(), es.getPassMarks());
+    }
+
+    private static StudentMarkSnapshot markSnapshot(StudentMark mark) {
+        return new StudentMarkSnapshot(mark.getExamScheduleId(), mark.getStudentId(), mark.getMarksObtained(),
+                mark.getGrade(), mark.getRemarks(), mark.getStatus(), mark.getEnteredBy());
+    }
+
+    private record ExamScheduleSnapshot(Long examId, Long classId, Long subjectId, LocalDate examDate,
+                                        java.time.LocalTime startTime, java.time.LocalTime endTime,
+                                        Integer maxMarks, Integer passMarks) {}
+    private record StudentMarkSnapshot(Long examScheduleId, Long studentId, BigDecimal marksObtained, String grade,
+                                       String remarks, String status, Long enteredBy) {}
+    private record MarksEntrySnapshot(int savedCount, String status) {}
 }

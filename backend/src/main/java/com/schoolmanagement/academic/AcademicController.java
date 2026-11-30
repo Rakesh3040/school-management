@@ -20,6 +20,7 @@ public class AcademicController {
     private static final Map<String, String> CLASS_SORT = Map.of("name", "name", "displayOrder", "displayOrder");
     private static final Map<String, String> SECTION_SORT = Map.of("name", "name", "classId", "classId");
     private static final Map<String, String> SUBJECT_SORT = Map.of("name", "subjectName", "code", "subjectCode", "status", "status");
+    private static final Map<String, String> YEAR_SORT = Map.of("name", "name", "startDate", "startDate", "endDate", "endDate");
 
     private final AcademicService service;
     private final PageHelper pages;
@@ -52,6 +53,13 @@ public class AcademicController {
     @GetMapping("/academic-years")
     public List<YearResponse> years() { return service.listYears(); }
 
+    @GetMapping("/academic-years/page")
+    public PageResponse<YearResponse> pageYears(@RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "10") int size,
+                                                @RequestParam(required = false) String sort) {
+        return PageResponse.from(service.pageYears(pages.of(page, size, sort, YEAR_SORT, "startDate")));
+    }
+
     @PostMapping("/academic-years") @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<YearResponse> createYear(@Valid @RequestBody YearRequest r) { return ApiResponse.ok(service.createYear(r), "Academic year created"); }
 
@@ -63,7 +71,7 @@ public class AcademicController {
 
     // ---------------- classes
     @GetMapping("/classes")
-    public PageResponse<ClassResponse> classes(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<ClassResponse> classes(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                @RequestParam(required = false) String sort, @RequestParam(defaultValue = "") String search) {
         return PageResponse.from(service.listClasses(search.trim(), pages.of(page, size, sort, CLASS_SORT, "displayOrder")));
     }
@@ -79,7 +87,7 @@ public class AcademicController {
 
     // ---------------- sections
     @GetMapping("/sections")
-    public PageResponse<SectionResponse> sections(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<SectionResponse> sections(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                   @RequestParam(required = false) String sort, @RequestParam(required = false) Long classId,
                                                   @RequestParam(defaultValue = "") String search) {
         return PageResponse.from(service.listSections(classId, search.trim(), pages.of(page, size, sort, SECTION_SORT, "classId")));
@@ -96,7 +104,7 @@ public class AcademicController {
 
     // ---------------- subjects
     @GetMapping("/subjects")
-    public PageResponse<SubjectResponse> subjects(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<SubjectResponse> subjects(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                   @RequestParam(required = false) String sort, @RequestParam(required = false) Long classId,
                                                   @RequestParam(defaultValue = "") String search) {
         return PageResponse.from(service.listSubjects(classId, search.trim(), pages.of(page, size, sort, SUBJECT_SORT, "subjectName")));

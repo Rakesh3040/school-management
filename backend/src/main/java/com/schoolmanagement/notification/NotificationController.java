@@ -29,7 +29,7 @@ public class NotificationController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public PageResponse<NotificationResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+    public PageResponse<NotificationResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                    @RequestParam(defaultValue = "false") boolean unreadOnly) {
         var pageable = pages.of(page, size, "createdAt,desc", SORTS, "createdAt");
         return PageResponse.from(repo.findForUser(CurrentUser.id(), unreadOnly, pageable)

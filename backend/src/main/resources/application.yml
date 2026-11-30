@@ -52,7 +52,7 @@ app:
     max-failed-logins: 5
     lockout-minutes: 15
   pagination:
-    default-size: 25
+    default-size: 10
     max-size: 100
   attendance:
     edit-window-days: 2

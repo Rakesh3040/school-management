@@ -33,7 +33,7 @@ public final class StudentDtos {
                                   LocalDate dateOfBirth, String gender, String email, String phone, LocalDate admissionDate,
                                   Long classId, String className, Long sectionId, String sectionName, Integer rollNumber,
                                   String address, String city, String state, String postalCode, String status,
-                                  List<ParentLink> parents) {}
+                                  boolean hasPhoto, List<ParentLink> parents) {}
 
     public record LinkParentRequest(@NotNull Long parentId, String relation) {}
 

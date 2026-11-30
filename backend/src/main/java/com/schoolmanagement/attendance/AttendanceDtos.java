@@ -13,11 +13,15 @@ public final class AttendanceDtos {
     public record Entry(@NotNull Long studentId, @NotNull AttendanceStatus status, String remarks) {}
 
     public record MarkRequest(@NotNull Long classId, @NotNull Long sectionId, @NotNull LocalDate date,
-                              @NotEmpty @Valid List<Entry> entries) {}
+                              @NotNull @Valid List<Entry> entries, boolean markAllPresent) {}
+
+    public record RosterSummary(long total, long present, long absent, long late, long halfDay, long leave, long unmarked) {}
+    public record RosterPage(List<AttendanceRow> content, int page, int size, long totalElements, int totalPages,
+                             RosterSummary summary) {}
 
     public record RecordResponse(LocalDate date, String status, String remarks) {}
 
-    public record Summary(long total, long present, long absent, long late, long halfDay, double percentage) {}
+    public record Summary(long total, long present, long absent, long late, long halfDay, long leave, double percentage) {}
 
     public record StudentAttendance(Summary summary, List<RecordResponse> records) {}
 }

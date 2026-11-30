@@ -39,9 +39,11 @@ public class SchoolController {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ApiResponse<SchoolProfile> update(@Valid @RequestBody SchoolProfile p) {
+        SchoolProfile old = get();
         jdbc.update("update schools set name = ?, address = ?, phone = ?, email = ?, updated_at = ? where id = ?",
                 p.name().trim(), p.address(), p.phone(), p.email(), LocalDateTime.now(), CurrentUser.schoolId());
-        audit.log("UPDATE", "School", CurrentUser.schoolId(), null, p.name());
-        return ApiResponse.ok(get(), "School profile saved");
+        SchoolProfile updated = get();
+        audit.logChange("UPDATE", "School", CurrentUser.schoolId(), old, updated);
+        return ApiResponse.ok(updated, "School profile saved");
     }
 }

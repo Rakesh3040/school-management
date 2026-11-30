@@ -220,7 +220,7 @@ public class StudentBulkService {
                 jdbc.batchUpdate(LINK_PARENT, parentLinks);
             }
         }
-        audit.log("BULK_IMPORT", "Student", null, null, valid.size() + " created, " + invalid + " rejected");
+        audit.logChange("BULK_IMPORT", "Student", null, null, new BulkImportSnapshot(valid.size(), invalid));
         return new BulkResult(total, valid.size(), invalid, valid.size(), invalid, false, errors);
     }
 
@@ -257,4 +257,6 @@ public class StudentBulkService {
             return null;
         }
     }
+
+    private record BulkImportSnapshot(int created, int rejected) {}
 }

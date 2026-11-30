@@ -15,6 +15,7 @@ import { ConfirmService } from './feedback';
 import { IconComponent } from './icon.component';
 import { ModalComponent } from './modal.component';
 import { PagerComponent } from './pager.component';
+import { ProfilePhotoComponent } from './profile-photo.component';
 
 /**
  * Config-driven list screen: server-side paging, sorting, search and filters, a responsive
@@ -22,7 +23,7 @@ import { PagerComponent } from './pager.component';
  */
 @Component({
   selector: 'app-crud-page',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, RouterLink, BadgeComponent, IconComponent, ModalComponent, PagerComponent],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, RouterLink, BadgeComponent, IconComponent, ModalComponent, PagerComponent, ProfilePhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crud-page.component.html',
   styleUrl: './crud-page.component.css',
@@ -42,8 +43,9 @@ export class CrudPageComponent implements OnInit {
   readonly total = signal(0);
   readonly totalPages = signal(0);
   readonly page = signal(0);
-  readonly size = signal(25);
+  readonly size = signal(10);
   readonly loading = signal(false);
+  readonly loadError = signal<string | null>(null);
   readonly sort = signal<{ key: string; dir: 'asc' | 'desc' } | null>(null);
   readonly filterValues = signal<Record<string, any>>({});
   readonly filterOptions = signal<Record<string, Option[]>>({});
@@ -52,8 +54,11 @@ export class CrudPageComponent implements OnInit {
   readonly formOpen = signal(false);
   readonly saving = signal(false);
   readonly editing = signal<any | null>(null);
+  readonly pendingPhoto = signal<File | null>(null);
+  readonly photoPreview = signal<string | null>(null);
   readonly searchCtl = new FormControl('', { nonNullable: true });
   form = new FormGroup<Record<string, FormControl>>({});
+  private photoPreviewObjectUrl: string | null = null;
 
   readonly ctx = (): CrudContext => ({ router: this.router, api: this.api, toast: this.toast, reload: () => this.load() });
 
@@ -78,9 +83,11 @@ export class CrudPageComponent implements OnInit {
   headerLinks() { return (this.cfg.headerLinks ?? []).filter(l => !l.roles || this.auth.has(...l.roles)); }
   rowActions(row: any) { return (this.cfg.rowActions ?? []).filter(a => !a.show || a.show(row)); }
   hasRowActions() { return this.can('edit') || this.can('remove') || (this.cfg.rowActions?.length ?? 0) > 0; }
+  showProfilePhotos() { return this.cfg.endpoint === '/students' || this.cfg.endpoint === '/teachers'; }
 
   load() {
     this.loading.set(true);
+    this.loadError.set(null);
     const s = this.sort();
     const params: Record<string, any> = { ...this.filterValues(), search: this.searchCtl.value.trim() };
     if (this.cfg.paged !== false) {
@@ -88,13 +95,13 @@ export class CrudPageComponent implements OnInit {
       params['size'] = this.size();
       if (s) params['sort'] = `${s.key},${s.dir}`;
     }
-    this.api.get<Page<any> | any[]>(this.cfg.endpoint, params).subscribe({
+    this.api.get<Page<any> | any[]>(this.cfg.listEndpoint ?? this.cfg.endpoint, params).subscribe({
       next: res => {
         if (Array.isArray(res)) { this.rows.set(res); this.total.set(res.length); this.totalPages.set(1); }
         else { this.rows.set(res.content); this.total.set(res.totalElements); this.totalPages.set(res.totalPages); }
         this.loading.set(false);
       },
-      error: () => { this.rows.set([]); this.loading.set(false); },
+      error: err => { this.rows.set([]); this.loading.set(false); this.loadError.set(errorMessage(err)); },
     });
   }
 
@@ -143,12 +150,14 @@ export class CrudPageComponent implements OnInit {
 
   // ------------------------------------------------------------ add / edit
   openCreate() {
+    this.resetPhotoSelection();
     this.editing.set(null);
     this.buildForm({});
     this.formOpen.set(true);
   }
 
   openEdit(row: any) {
+    this.resetPhotoSelection();
     const show = (data: any) => { this.editing.set(row); this.buildForm(this.cfg.toForm ? this.cfg.toForm(data) : data); this.formOpen.set(true); };
     if (this.cfg.detailOnEdit) this.api.get<any>(`${this.cfg.endpoint}/${row.id}`).subscribe(show);
     else show(row);
@@ -157,6 +166,7 @@ export class CrudPageComponent implements OnInit {
   private buildForm(values: any) {
     const group: Record<string, FormControl> = {};
     for (const f of this.cfg.fields) {
+      if (f.type === 'photo') continue;
       const v: ValidatorsList = [];
       if (f.required) v.push(f.type === 'checkbox' ? Validators.requiredTrue : Validators.required);
       if (f.type === 'email') v.push(Validators.email);
@@ -185,22 +195,99 @@ export class CrudPageComponent implements OnInit {
 
   invalid(f: FieldConfig) { const c = this.form.controls[f.key]; return c.invalid && (c.touched || c.dirty); }
 
+  photoName(): string {
+    const first = String(this.form.controls['firstName']?.value ?? '').trim();
+    const last = String(this.form.controls['lastName']?.value ?? '').trim();
+    return [first, last].filter(Boolean).join(' ') || this.cfg.entity;
+  }
+
+  selectPhoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      this.toast.error('Choose a PNG or JPEG photo.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.error('Photo must be 2 MB or smaller.');
+      input.value = '';
+      return;
+    }
+    this.resetPhotoSelection();
+    this.pendingPhoto.set(file);
+    this.photoPreviewObjectUrl = URL.createObjectURL(file);
+    this.photoPreview.set(this.photoPreviewObjectUrl);
+  }
+
+  cancelForm() {
+    this.formOpen.set(false);
+    this.resetPhotoSelection();
+  }
+
   save() {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const payload = this.buildPayload();
     const editing = this.editing();
+    const photo = this.pendingPhoto();
     this.saving.set(true);
     const req = editing ? this.api.put(`${this.cfg.endpoint}/${editing.id}`, payload) : this.api.post(this.cfg.endpoint, payload);
     req.subscribe({
-      next: res => { this.saving.set(false); this.formOpen.set(false); this.lookups.invalidate(); this.toast.ok(res.message || 'Saved'); this.load(); },
+      next: res => {
+        if (!photo) { this.finishSave(res.message || 'Saved'); return; }
+        const id = editing?.id ?? this.responseId(res.data);
+        if (typeof id !== 'number') {
+          this.saving.set(false);
+          this.formOpen.set(false);
+          this.resetPhotoSelection();
+          this.lookups.invalidate();
+          this.toast.error(`${this.cfg.entity} saved, but its photo could not be attached because no record ID was returned.`);
+          this.load();
+          return;
+        }
+        this.api.upload(`${this.cfg.endpoint}/${id}/photo`, photo).subscribe({
+          next: () => this.finishSave(res.message || 'Saved'),
+          error: err => {
+            this.saving.set(false);
+            this.formOpen.set(false);
+            this.resetPhotoSelection();
+            this.lookups.invalidate();
+            this.toast.error(`${this.cfg.entity} saved, but photo upload failed: ${errorMessage(err)}`);
+            this.load();
+          },
+        });
+      },
       error: err => { this.saving.set(false); this.toast.error(errorMessage(err)); },
     });
+  }
+
+  private responseId(data: unknown): number | null {
+    if (typeof data !== 'object' || data === null || !('id' in data)) return null;
+    return typeof data.id === 'number' ? data.id : null;
+  }
+
+  private finishSave(message: string) {
+    this.saving.set(false);
+    this.formOpen.set(false);
+    this.resetPhotoSelection();
+    this.lookups.invalidate();
+    this.toast.ok(message);
+    this.load();
+  }
+
+  private resetPhotoSelection() {
+    if (this.photoPreviewObjectUrl) URL.revokeObjectURL(this.photoPreviewObjectUrl);
+    this.photoPreviewObjectUrl = null;
+    this.photoPreview.set(null);
+    this.pendingPhoto.set(null);
   }
 
   private buildPayload() {
     const out: Record<string, any> = {};
     for (const f of this.cfg.fields) {
+      if (f.type === 'photo') continue;
       let v = this.form.controls[f.key].value;
       if (typeof v === 'string') v = v.trim();
       if (v === '') v = null;

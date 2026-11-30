@@ -26,7 +26,7 @@ public class AssignmentController {
     }
 
     @GetMapping
-    public PageResponse<AssignmentListResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+    public PageResponse<AssignmentListResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
                                                      @RequestParam(required = false) String sort, @RequestParam(required = false) Long studentId,
                                                      @RequestParam(required = false) Long classId, @RequestParam(required = false) Long sectionId,
                                                      @RequestParam(required = false) Long subjectId, @RequestParam(required = false) String search) {

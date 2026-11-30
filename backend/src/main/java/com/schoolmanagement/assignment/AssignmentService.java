@@ -83,7 +83,7 @@ public class AssignmentService {
         a.setAssignedDate(LocalDate.now());
         apply(a, r);
         a = assignments.save(a);
-        audit.log("CREATE", "Assignment", a.getId(), null, a.getTitle());
+        audit.logChange("CREATE", "Assignment", a.getId(), null, snapshot(a));
         notifier.toStudentsAndParents(u.schoolId(), students.findActiveIdsByClassSection(u.schoolId(), r.classId(), r.sectionId()),
                 "New assignment", a.getTitle() + " is due on " + a.getDueDate() + ".", NotificationType.ASSIGNMENT);
         return a.getId();
@@ -92,8 +92,9 @@ public class AssignmentService {
     public void update(Long id, AssignmentRequest r) {
         Assignment a = ownedAssignment(id);
         guard.assertCanTeachSubject(r.classId(), r.sectionId(), r.subjectId());
+        AssignmentInfo old = snapshot(a);
         apply(a, r);
-        audit.log("UPDATE", "Assignment", id, null, a.getTitle());
+        audit.logChange("UPDATE", "Assignment", id, old, snapshot(a));
     }
 
     public void delete(Long id) {
@@ -101,8 +102,9 @@ public class AssignmentService {
         if (!submissions.rows(a.getSchoolId(), id, a.getClassId(), a.getSectionId()).stream().allMatch(x -> x.submissionId() == null)) {
             throw new BadRequestException("This assignment already has submissions and cannot be deleted");
         }
+        AssignmentInfo old = snapshot(a);
         assignments.delete(a);
-        audit.log("DELETE", "Assignment", id, a.getTitle(), null);
+        audit.logChange("DELETE", "Assignment", id, old, null);
     }
 
     @Transactional(readOnly = true)
@@ -141,11 +143,13 @@ public class AssignmentService {
         if (r.marks().signum() < 0 || r.marks().compareTo(BigDecimal.valueOf(a.getMaxMarks())) > 0) {
             throw new BadRequestException("Marks must be between 0 and " + a.getMaxMarks());
         }
-        BigDecimal old = sb.getMarks();
+        SubmissionAuditSnapshot old = new SubmissionAuditSnapshot(sb.getMarks(), sb.getFeedback(), sb.getStatus(),
+                sb.getRemarks(), sb.getSubmittedAt());
         sb.setMarks(r.marks());
         sb.setFeedback(r.feedback());
         sb.setStatus(r.returnToStudent() ? "RETURNED" : "GRADED");
-        audit.log("MARK_UPDATE", "AssignmentSubmission", sb.getId(), String.valueOf(old), String.valueOf(r.marks()));
+        audit.logChange("MARK_UPDATE", "AssignmentSubmission", sb.getId(), old,
+                new SubmissionAuditSnapshot(sb.getMarks(), sb.getFeedback(), sb.getStatus(), sb.getRemarks(), sb.getSubmittedAt()));
         users.findByRoleAndProfileId(Role.STUDENT, r.studentId()).ifPresent(user ->
                 notifier.publish(a.getSchoolId(), List.of(user.getId()), "Assignment " + (r.returnToStudent() ? "returned" : "graded"),
                         a.getTitle() + ": " + r.marks() + "/" + a.getMaxMarks(), NotificationType.ASSIGNMENT));
@@ -157,9 +161,16 @@ public class AssignmentService {
     @Transactional(readOnly = true)
     public AssignmentInfo info(Long id) {
         Assignment a = ownedAssignment(id);
+        return snapshot(a);
+    }
+
+    private static AssignmentInfo snapshot(Assignment a) {
         return new AssignmentInfo(a.getId(), a.getTitle(), a.getDescription(), a.getMaxMarks(), a.getDueDate(),
                 a.getClassId(), a.getSectionId(), a.getSubjectId(), a.getAttachmentUrl());
     }
+
+    private record SubmissionAuditSnapshot(BigDecimal marks, String feedback, String status, String remarks,
+                                           LocalDateTime submittedAt) {}
 
     private Assignment ownedAssignment(Long id) {
         AuthUser u = CurrentUser.get();

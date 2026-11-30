@@ -32,7 +32,7 @@ import { PagerComponent } from '../../shared/pager.component';
 export class NotificationsComponent {
   private api = inject(ApiService);
   readonly rows = signal<any[]>([]); readonly total = signal(0); readonly pages = signal(0);
-  readonly page = signal(0); readonly size = signal(20); readonly unreadOnly = signal(false);
+  readonly page = signal(0); readonly size = signal(10); readonly unreadOnly = signal(false);
   constructor() { this.load(); }
   load() {
     this.api.page<any>('/notifications', { page: this.page(), size: this.size(), unreadOnly: this.unreadOnly() }).subscribe((p: Page<any>) => { this.rows.set(p.content); this.total.set(p.totalElements); this.pages.set(p.totalPages); });
