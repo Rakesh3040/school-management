@@ -64,7 +64,7 @@ public class StudentController {
     }
 
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
     public ApiResponse<Void> updatePhoto(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
         service.updatePhoto(id, file);
         return ApiResponse.ok(null, "Student photo saved");
@@ -77,7 +77,7 @@ public class StudentController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
     public ApiResponse<StudentResponse> update(@PathVariable Long id, @Valid @RequestBody StudentRequest r) {
         return ApiResponse.ok(service.update(id, r), "Student updated successfully");
     }

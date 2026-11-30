@@ -41,7 +41,7 @@ export const STUDENTS: CrudConfig = {
     { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'postalCode', label: 'Postal code' },
     { key: 'photo', label: 'Profile photo', type: 'photo', full: true },
   ],
-  create: ['ADMIN'], edit: ['ADMIN'], remove: ['ADMIN'], detailOnEdit: true,
+  create: ['ADMIN'], edit: ['ADMIN', 'TEACHER'], remove: ['ADMIN'], detailOnEdit: true,
   rowLink: r => ['/students', r.id],
   headerLinks: [{ label: 'Bulk import', to: '/students/import', roles: ['ADMIN'] }],
   emptyText: 'No students match these filters.',

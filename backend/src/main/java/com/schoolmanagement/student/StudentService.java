@@ -71,8 +71,7 @@ public class StudentService {
     }
 
     public void updatePhoto(Long id, MultipartFile file) {
-        Student s = students.findByIdAndSchoolIdAndDeletedFalse(id, CurrentUser.schoolId())
-                .orElseThrow(() -> new ResourceNotFoundException("Student", id));
+        Student s = guard.loadStudent(id);
         String oldKey = s.getProfilePhoto();
         String newKey = photos.store(file);
         s.setProfilePhoto(newKey);
@@ -97,13 +96,13 @@ public class StudentService {
     }
 
     public StudentResponse update(Long id, StudentRequest r) {
-        Student s = students.findByIdAndSchoolIdAndDeletedFalse(id, CurrentUser.schoolId())
-                .orElseThrow(() -> new ResourceNotFoundException("Student", id));
+        Student s = guard.loadStudent(id);
         String adm = r.admissionNumber().trim();
         if (!s.getAdmissionNumber().equals(adm) && students.existsBySchoolIdAndAdmissionNumber(s.getSchoolId(), adm)) {
             throw new ConflictException("Admission number already exists: " + adm);
         }
         validateClassSection(s.getSchoolId(), r.classId(), r.sectionId());
+        guard.assertCanManageClassSection(r.classId(), r.sectionId());
         Map<String, Object> old = auditSnapshot(s);
         apply(s, r);
         accounts.syncProfile(Role.STUDENT, id, s.fullName(), s.getEmail(), s.getStatus());
