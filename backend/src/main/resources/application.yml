@@ -42,6 +42,8 @@ server:
   forward-headers-strategy: framework
 
 app:
+  maps:
+    google-maps-api-key: ${GOOGLE_MAPS_API_KEY:}
   jwt:
     secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-change-me-64chars!!}
     access-token-minutes: 15

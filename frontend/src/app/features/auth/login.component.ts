@@ -21,7 +21,7 @@ const ROLES: { role: Role; label: string; demo: [string, string] }[] = [
     <main class="login">
       <section class="panel">
         <div class="brand">
-          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#1E3A5F"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="#EEF4FA"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="#9FC2E7"/></svg>
+          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--color-primary)"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary-light)"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="var(--color-secondary)"/></svg>
           <h1>School Management System</h1>
           <p class="muted">Sign in with the username your school gave you.</p>
         </div>

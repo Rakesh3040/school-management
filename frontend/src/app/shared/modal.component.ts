@@ -16,9 +16,9 @@ import { IconComponent } from './icon.component';
       <footer><ng-content select="[footer]" /></footer>
     </section>`,
   styles: [`
-    .backdrop { position: fixed; inset: 0; background: rgba(23,33,43,.45); z-index: 60; }
+    .backdrop { position: fixed; inset: 0; background: rgb(25 43 74 / 48%); z-index: 60; }
     .dialog { position: fixed; z-index: 61; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 24px));
-      max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: #fff; border-radius: 12px; box-shadow: 0 18px 50px rgba(23,58,99,.28); }
+      max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); }
     .dialog.wide { width: min(860px, calc(100vw - 24px)); }
     header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 20px; border-bottom: 1px solid var(--border); }
     header .icon-btn { color: var(--text-2); }
@@ -26,7 +26,7 @@ import { IconComponent } from './icon.component';
     .body { padding: 18px 20px; overflow-y: auto; }
     footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
     footer:empty { display: none; }
-    @media (max-width: 700px) { .dialog { top: auto; bottom: 0; left: 0; transform: none; width: 100%; border-radius: 16px 16px 0 0; max-height: 92dvh; } }
+    @media (max-width: 767px) { .dialog { top: auto; bottom: 0; left: 0; transform: none; width: 100%; border-radius: var(--radius-xl) var(--radius-xl) 0 0; max-height: 92vh; max-height: calc(92dvh + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); } }
   `],
 })
 export class ModalComponent {

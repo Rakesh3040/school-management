@@ -23,6 +23,9 @@ export class ApiService {
   post<T = unknown>(path: string, body: unknown = {}, p?: Params): Observable<ApiEnvelope<T>> {
     return this.http.post<ApiEnvelope<T>>(API + path, body, { params: this.params(p) });
   }
+  postMultipart<T = unknown>(path: string, body: FormData): Observable<ApiEnvelope<T>> {
+    return this.http.post<ApiEnvelope<T>>(API + path, body);
+  }
   put<T = unknown>(path: string, body: unknown): Observable<ApiEnvelope<T>> { return this.http.put<ApiEnvelope<T>>(API + path, body); }
   delete(path: string): Observable<ApiEnvelope> { return this.http.delete<ApiEnvelope>(API + path); }
   upload(path: string, file: File, p?: Params): Observable<any> {

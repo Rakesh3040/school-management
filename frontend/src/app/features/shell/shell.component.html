@@ -1,20 +1,125 @@
-<div class="shell" [class.open]="open()">
-  <aside class="side" aria-label="Main navigation">
-    <a class="brand" routerLink="/dashboard">
-      <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#EAF1F8"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="#173A63"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="#5B86B3"/></svg>
-      <span>School<br />Management</span>
-    </a>
-    <nav>
-      @for (n of nav(); track n.path) {
-        <a [routerLink]="n.path" routerLinkActive="active"><app-icon [name]="n.icon" [size]="19" /><span>{{ n.label }}</span></a>
+<div class="shell" [class.open]="open()" [class.collapsed]="collapsed()">
+  <aside
+    class="side"
+    id="primary-navigation"
+    aria-label="Main navigation"
+    [attr.inert]="isCompactViewport() && !open() ? '' : null"
+    [attr.aria-hidden]="isCompactViewport() && !open() ? 'true' : null"
+  >
+    <div class="side-head">
+      <a
+        class="brand"
+        routerLink="/dashboard"
+        (click)="closeDrawer()"
+        aria-label="School Management dashboard"
+      >
+        <svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="var(--color-primary-light)" />
+          <path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary)" />
+          <path
+            d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z"
+            fill="var(--color-secondary)"
+          />
+        </svg>
+        <span class="brand-name">School<br />Management</span>
+      </a>
+      <button
+        #drawerCloseButton
+        class="icon-btn side-close"
+        type="button"
+        (click)="closeDrawer()"
+        aria-label="Close navigation"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <nav class="nav-list" aria-label="Application sections">
+      @for (group of navGroups(); track group.label) {
+        <section class="nav-group" [class.active-group]="activeSection() === group.label">
+          <button
+            class="group-toggle"
+            type="button"
+            [attr.aria-expanded]="isSectionExpanded(group.label)"
+            [attr.aria-controls]="sectionId(group.label)"
+            (click)="toggleSection(group.label)"
+          >
+            <span>{{ group.label }}</span>
+            <app-icon
+              [name]="isSectionExpanded(group.label) ? 'chevron-down' : 'chevron-right'"
+              [size]="16"
+            />
+          </button>
+          <div
+            class="group-items"
+            [id]="sectionId(group.label)"
+            [hidden]="!isSectionExpanded(group.label) && !collapsed()"
+          >
+            @for (item of group.items; track item.path) {
+              <a
+                [routerLink]="item.path"
+                [class.active]="isActive(item)"
+                [attr.aria-current]="isActive(item) ? 'page' : null"
+                [attr.aria-label]="collapsed() ? item.label : null"
+                [attr.title]="collapsed() ? item.label : null"
+                (click)="closeDrawer()"
+              >
+                <app-icon [name]="item.icon" [size]="19" />
+                <span class="nav-label">{{ item.label }}</span>
+              </a>
+            }
+          </div>
+        </section>
       }
     </nav>
   </aside>
-  <div class="scrim" (click)="open.set(false)"></div>
 
-  <div class="main">
+  <button
+    class="scrim"
+    type="button"
+    (click)="closeDrawer()"
+    aria-label="Close navigation"
+  ></button>
+
+  <div class="main" [attr.inert]="isCompactViewport() && open() ? '' : null">
     <header class="top no-print">
-      <button class="icon-btn menu" type="button" (click)="open.set(!open())" aria-label="Open menu"><app-icon name="menu" /></button>
+      <button
+        class="icon-btn nav-toggle"
+        #navigationToggle
+        type="button"
+        (click)="toggleNavigation()"
+        [attr.aria-label]="
+          isCompactViewport()
+            ? open()
+              ? 'Close navigation'
+              : 'Open navigation'
+            : collapsed()
+              ? 'Expand sidebar'
+              : 'Collapse sidebar'
+        "
+        aria-controls="primary-navigation"
+        [attr.aria-expanded]="isCompactViewport() ? open() : !collapsed()"
+      >
+        <app-icon [name]="isCompactViewport() && open() ? 'close' : 'menu'" />
+      </button>
+
+      <a
+        class="top-brand"
+        routerLink="/dashboard"
+        (click)="closeDrawer()"
+        aria-label="School Management dashboard"
+      >
+        <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="var(--color-primary-light)" />
+          <path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary)" />
+          <path
+            d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z"
+            fill="var(--color-secondary)"
+          />
+        </svg>
+        <span class="top-brand-name">School Management</span>
+      </a>
+
       @if (canSearch()) {
         <form class="search" (submit)="$event.preventDefault(); search(q.value)">
           <app-icon name="search" [size]="17" />
@@ -22,32 +127,107 @@
         </form>
       }
       <span class="spacer"></span>
+
       @if (auth.role() === 'PARENT' && kids.children().length) {
         <label class="child">
           <span class="muted-on-navy">Child</span>
-          <select [value]="kids.selectedId()" (change)="pickChild($any($event.target).value)" aria-label="Select child">
-            @for (c of kids.children(); track c.studentId) { <option [value]="c.studentId" [selected]="c.studentId === kids.selectedId()">{{ c.name }}</option> }
+          <select
+            [value]="kids.selectedId()"
+            (change)="pickChild($any($event.target).value)"
+            aria-label="Select child"
+          >
+            @for (child of kids.children(); track child.studentId) {
+              <option [value]="child.studentId" [selected]="child.studentId === kids.selectedId()">
+                {{ child.name }}
+              </option>
+            }
           </select>
         </label>
       }
-      <a class="icon-btn" routerLink="/notifications" aria-label="Notifications">
+
+      <a
+        class="icon-btn notification-link"
+        routerLink="/notifications"
+        (click)="closeDrawer()"
+        [attr.aria-label]="
+          unread() > 0 ? 'Notifications, ' + unread() + ' unread' : 'Notifications'
+        "
+      >
         <app-icon name="bell" />
-        @if (unread() > 0) { <span class="dot">{{ unread() > 9 ? '9+' : unread() }}</span> }
+        @if (unread() > 0) {
+          <span class="dot" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span>
+        }
       </a>
-      <div class="user">
-        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-        <span class="who"><strong>{{ auth.user()?.name }}</strong><small>{{ auth.role()?.toLowerCase() }}</small></span>
+
+      <div class="profile-control" (click)="$event.stopPropagation()">
+        <button
+          class="profile-trigger"
+          type="button"
+          (click)="toggleProfile($event)"
+          [attr.aria-expanded]="profileOpen()"
+          aria-label="Open account menu"
+        >
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="profile-copy">
+            <strong>{{ auth.user()?.name }}</strong>
+            <small>{{ auth.role()?.toLowerCase() }}</small>
+          </span>
+          <app-icon class="profile-chevron" name="chevron-down" [size]="16" />
+        </button>
+        @if (profileOpen()) {
+          <div class="profile-dropdown" aria-label="Account options">
+            <div class="profile-summary">
+              <strong>{{ auth.user()?.name }}</strong>
+              <span>{{ auth.role()?.toLowerCase() }}</span>
+            </div>
+            @if (auth.has('ADMIN')) {
+              <a routerLink="/school" (click)="closeDrawer()">
+                <app-icon name="settings" [size]="18" />
+                <span>School profile</span>
+              </a>
+            }
+            <button type="button" (click)="logout()">
+              <app-icon name="logout" [size]="18" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        }
       </div>
-      <button class="icon-btn" type="button" (click)="logout()" aria-label="Sign out" title="Sign out"><app-icon name="logout" /></button>
     </header>
 
-    <main class="content"><router-outlet /></main>
+    <main class="content">
+      <nav class="content-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          @for (crumb of breadcrumbs(); track $index) {
+            <li>
+              @if (crumb.path && !crumb.current) {
+                <a [routerLink]="crumb.path">{{ crumb.label }}</a>
+              } @else {
+                <span [attr.aria-current]="crumb.current ? 'page' : null">{{ crumb.label }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </nav>
+      <router-outlet />
+    </main>
 
     <nav class="bottom no-print" aria-label="Quick navigation">
-      @for (n of bottom(); track n.path) {
-        <a [routerLink]="n.path" routerLinkActive="active"><app-icon [name]="n.icon" [size]="22" /><span>{{ n.label }}</span></a>
+      @for (item of bottom(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          [class.active]="isActive(item)"
+          [attr.aria-current]="isActive(item) ? 'page' : null"
+          (click)="closeDrawer()"
+        >
+          <app-icon [name]="item.icon" [size]="22" />
+          <span>{{ item.label }}</span>
+        </a>
       }
-      <button type="button" (click)="open.set(true)"><app-icon name="menu" [size]="22" /><span>More</span></button>
+      <button type="button" (click)="openDrawer(); closeProfile()">
+        <app-icon name="menu" [size]="22" />
+        <span>More</span>
+      </button>
     </nav>
   </div>
 </div>

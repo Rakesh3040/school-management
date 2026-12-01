@@ -33,10 +33,10 @@ export class ConfirmService {
       }
     </div>`,
   styles: [`
-    .toasts { position: fixed; z-index: 80; right: 16px; bottom: 16px; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
-    .toast { padding: 12px 16px; border-radius: 8px; background: var(--navy); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); cursor: pointer; }
-    .toast.ok { background: #11663D; } .toast.error { background: #A71D2A; }
-    @media (max-width: 700px) { .toasts { bottom: 76px; left: 16px; right: 16px; } }
+    .toasts { position: fixed; z-index: 80; right: 16px; bottom: 16px; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); padding-bottom: env(safe-area-inset-bottom); }
+    .toast { padding: 12px 16px; border-radius: var(--radius-md); background: var(--color-primary-dark); color: #fff; box-shadow: var(--shadow-popover); cursor: pointer; }
+    .toast.ok { background: #116B48; } .toast.error { background: #A63737; }
+    @media (max-width: 767px) { .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); left: 16px; right: 16px; } }
   `],
 })
 export class FeedbackHostComponent {

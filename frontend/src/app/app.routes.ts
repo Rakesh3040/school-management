@@ -36,6 +36,7 @@ export const routes: Routes = [
       // daily operations
       { path: 'timetable', loadComponent: () => import('./features/timetable/timetable.component').then(m => m.TimetableComponent) },
       { path: 'attendance', loadComponent: () => import('./features/attendance/attendance.component').then(m => m.AttendanceComponent) },
+      { path: 'teacher-attendance', canActivate: [roleGuard], data: { roles: ['ADMIN', 'TEACHER'] }, loadComponent: () => import('./features/teacher-attendance/teacher-attendance.component').then(m => m.TeacherAttendanceComponent) },
       { path: 'assignments', loadComponent: () => import('./features/assignments/assignments.component').then(m => m.AssignmentsComponent) },
       { path: 'assignments/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'TEACHER'] }, loadComponent: () => import('./features/assignments/assignment-detail.component').then(m => m.AssignmentDetailComponent) },
 

@@ -16,7 +16,7 @@ import { ApiService } from '../core/api.service';
     </span>`,
   styles: [`
     :host { display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
-    .photo { display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; background: #EAF1F8; color: var(--navy); font-size: .82rem; font-weight: 700; }
+    .photo { display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--color-primary-light); color: var(--color-primary); font-size: .82rem; font-weight: 700; }
     img { width: 100%; height: 100%; object-fit: cover; }
   `],
 })
