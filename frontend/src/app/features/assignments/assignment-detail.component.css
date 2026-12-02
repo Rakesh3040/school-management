@@ -1,0 +1,6 @@
+    .row-item { display: grid; grid-template-columns: minmax(180px, 1.2fr) 110px 2fr; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); }
+    .row-item:first-of-type { border-top: 0; } .who { display: grid; gap: 2px; }
+    .grade { display: flex; gap: 8px; flex-wrap: wrap; } .marks { width: 90px; } .fb { flex: 1 1 160px; width: auto; }
+    .linkbtn { background: none; border: 0; padding: 0; color: var(--navy-2); text-decoration: underline; cursor: pointer; justify-self: start; }
+    @media (max-width: 800px) { .row-item { grid-template-columns: 1fr; } }
+  

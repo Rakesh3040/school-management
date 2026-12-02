@@ -1,0 +1,64 @@
+    <div class="page">
+      <header class="page-head">
+        <div><h1>Assignments</h1><p class="muted">{{ sub() }}</p></div>
+        @if (staff()) { <button class="btn primary" (click)="openCreate()">New assignment</button> }
+      </header>
+
+      <section class="card toolbar"><input class="input" type="search" placeholder="Search by title" aria-label="Search assignments" (input)="search($any($event.target).value)" /></section>
+
+      <section class="card flush" [class.dim]="loading()">
+        @for (a of rows(); track a.id) {
+          <article class="item">
+            <div class="main">
+              <h3>@if (staff()) { <a [routerLink]="['/assignments', a.id]">{{ a.title }}</a> } @else { {{ a.title }} }</h3>
+              <p class="muted small">{{ a.subjectName }} · Class {{ a.className }}-{{ a.sectionName }} · Due {{ a.dueDate | date: 'd MMM y' }} · {{ a.maxMarks }} marks</p>
+              @if (a.description) { <p class="desc">{{ a.description }}</p> }
+              @if (a.attachmentUrl) { <button class="linkbtn" (click)="open(a.attachmentUrl)">Download attachment</button> }
+            </div>
+            <div class="side">
+              @if (!staff()) {
+                <app-badge [value]="a.submissionStatus" />
+                @if (a.marks !== null) { <strong>{{ a.marks }}/{{ a.maxMarks }}</strong> }
+                @if (isStudent() && canSubmit(a)) { <button class="btn sm primary" (click)="openSubmit(a)">{{ a.submissionStatus === 'ASSIGNED' ? 'Submit' : 'Resubmit' }}</button> }
+              } @else {
+                <a class="btn sm" [routerLink]="['/assignments', a.id]">Submissions</a>
+                <button class="btn sm danger" (click)="remove(a)">Delete</button>
+              }
+            </div>
+          </article>
+        } @empty { <p class="empty">{{ loading() ? 'Loading…' : 'No assignments yet.' }}</p> }
+        <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="pages()" (pageChange)="page.set($event); load()" (sizeChange)="size.set($event); page.set(0); load()" />
+      </section>
+    </div>
+
+    @if (creating()) {
+      <app-modal title="New assignment" [wide]="true" (closed)="creating.set(false)">
+        <form [formGroup]="form" (ngSubmit)="create()" id="as-form" novalidate>
+          <div class="form-grid">
+            <div class="field full"><label for="a1">Title *</label><input id="a1" class="input" formControlName="title" /></div>
+            <div class="field full"><label for="a2">Instructions</label><textarea id="a2" class="input" formControlName="description"></textarea></div>
+            <div class="field"><label for="a3">Class *</label><select id="a3" class="input" formControlName="classId"><option [ngValue]="null">Select…</option>@for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }</select></div>
+            <div class="field"><label for="a4">Section *</label><select id="a4" class="input" formControlName="sectionId"><option [ngValue]="null">Select…</option>@for (s of formSections(); track s.id) { <option [ngValue]="s.id">{{ s.label }}</option> }</select></div>
+            <div class="field"><label for="a5">Subject *</label><select id="a5" class="input" formControlName="subjectId"><option [ngValue]="null">Select…</option>@for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.label }}</option> }</select></div>
+            @if (auth.has('ADMIN')) { <div class="field"><label for="a6">Teacher *</label><select id="a6" class="input" formControlName="teacherId"><option [ngValue]="null">Select…</option>@for (t of teachers(); track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }</select></div> }
+            <div class="field"><label for="a7">Due date *</label><input id="a7" type="date" class="input" formControlName="dueDate" /></div>
+            <div class="field"><label for="a8">Maximum marks *</label><input id="a8" type="number" min="1" max="1000" class="input" formControlName="maxMarks" /></div>
+            <div class="field full"><label for="a9">Attachment</label><input id="a9" type="file" (change)="attach($event)" />@if (attachName()) { <span class="muted small">{{ attachName() }}</span> }</div>
+          </div>
+        </form>
+        <ng-container footer><button class="btn" type="button" (click)="creating.set(false)">Cancel</button>
+          <button class="btn primary" type="submit" form="as-form" [disabled]="form.invalid || busy()">{{ busy() ? 'Saving…' : 'Create assignment' }}</button></ng-container>
+      </app-modal>
+    }
+
+    @if (submitting(); as a) {
+      <app-modal [title]="'Submit: ' + a.title" (closed)="submitting.set(null)">
+        <form [formGroup]="subForm" (ngSubmit)="submit(a)" id="sub-form">
+          <div class="field"><label for="s1">Note to your teacher</label><textarea id="s1" class="input" formControlName="remarks"></textarea></div>
+          <div class="field"><label for="s2">Attach your work</label><input id="s2" type="file" (change)="attachSub($event)" />@if (subName()) { <span class="muted small">{{ subName() }}</span> }</div>
+          <p class="muted small">You can resubmit until your teacher grades it.</p>
+        </form>
+        <ng-container footer><button class="btn" type="button" (click)="submitting.set(null)">Cancel</button>
+          <button class="btn primary" type="submit" form="sub-form" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Submit' }}</button></ng-container>
+      </app-modal>
+    }

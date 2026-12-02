@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PageHelperTest {
 
     private final PageHelper helper = new PageHelper(new AppProperties(null, null, null,
-            new AppProperties.Pagination(25, 100), null, null));
+            new AppProperties.Pagination(25, 100), null, null, null));
     private final Map<String, String> allowed = Map.of("name", "firstName");
 
     @Test

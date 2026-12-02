@@ -21,6 +21,7 @@ import { AuthService } from '../../core/auth.service';
 import { ChildrenService } from '../../core/children.service';
 import { NAV, NavItem } from '../../core/nav';
 import { IconComponent } from '../../shared/icon.component';
+import { TenantService } from '../../core/tenant.service';
 
 interface NavGroup {
   label: string;
@@ -48,6 +49,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly renderer = inject(Renderer2);
   readonly auth = inject(AuthService);
   readonly kids = inject(ChildrenService);
+  readonly tenant = inject(TenantService);
 
   readonly open = signal(false);
   readonly collapsed = signal(false);
@@ -90,6 +92,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit() {
+    if (!this.tenant.config()) this.tenant.load().subscribe();
     this.kids.load();
     this.expandActiveSection();
     timer(0, 60_000)

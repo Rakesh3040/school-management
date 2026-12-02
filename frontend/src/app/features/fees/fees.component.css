@@ -1,0 +1,4 @@
+    .mb { margin-bottom: 14px; } .dim { opacity: .65; } .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px; } .filter { flex: 1 1 170px; width: auto; }
+    .list-cards { padding: 4px 12px; } .rec { padding: 14px 4px; border-top: 1px solid var(--border); display: grid; gap: 6px; } .rec:first-child { border-top: 0; } .kv { display: flex; justify-content: space-between; }
+    .receipt dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 14px 0 0; } dt { color: var(--text-2); } dd { margin: 0; }
+  

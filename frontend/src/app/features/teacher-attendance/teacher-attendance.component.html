@@ -1,0 +1,275 @@
+
+    <div class="page teacher-attendance-page">
+      <header class="page-head">
+        <div>
+          <h1>Teacher attendance</h1>
+          <p class="muted">{{ auth.has('ADMIN') ? 'Monitor staff attendance, review requests and export reports.' : 'Record your attendance and manage your attendance history.' }}</p>
+        </div>
+        @if (settings(); as s) { <span class="timezone-chip">{{ s.timezoneId }}</span> }
+      </header>
+
+      @if (loading()) {
+        <p class="empty card" role="status">Loading attendance…</p>
+      } @else if (loadError()) {
+        <section class="card form-error" role="alert">{{ loadError() }}</section>
+      } @else if (auth.has('TEACHER')) {
+        @if (profile(); as teacher) {
+          <section class="card teacher-identity">
+            <app-profile-photo resourcePath="/teachers" [recordId]="teacher.id" [hasPhoto]="teacher.hasPhoto" [name]="teacher.name" [diameter]="56" />
+            <div class="identity-main">
+              <span class="eyebrow">Teacher attendance</span>
+              <h2>{{ teacher.name }}</h2>
+              <p class="muted">{{ teacher.employeeCode }} · {{ teacher.department ?? 'School staff' }}</p>
+            </div>
+            <div class="identity-date"><span>Today</span><strong>{{ formatDate(settings()?.today ?? null) }}</strong></div>
+          </section>
+          <nav class="tabs" aria-label="Teacher attendance sections">
+            <button type="button" [class.active]="teacherTab() === 'today'" (click)="teacherTab.set('today')">Dashboard</button>
+            <button type="button" [class.active]="teacherTab() === 'history'" (click)="openTeacherHistory()">Attendance log</button>
+            <button type="button" [class.active]="teacherTab() === 'calendar'" (click)="openTeacherCalendar()">Calendar</button>
+            <button type="button" [class.active]="teacherTab() === 'requests'" (click)="openTeacherRequests()">Requests</button>
+          </nav>
+
+          @if (teacherTab() === 'today') {
+            <div class="teacher-dashboard">
+              <section class="card punch-card">
+                <div class="section-heading"><div><h2>Today's attendance</h2><p class="muted small">{{ shiftLabel() }}</p></div><app-badge [value]="todayRecord()?.status ?? 'NOT MARKED'" /></div>
+                <div class="punch-times">
+                  <div class="punch-time"><span>IN time</span><strong>{{ formatTime(todayRecord()?.inAt ?? null) }}</strong></div>
+                  <div class="punch-time"><span>OUT time</span><strong>{{ formatTime(todayRecord()?.outAt ?? null) }}</strong></div>
+                  <div class="punch-time"><span>Working hours</span><strong>{{ workedHours(todayRecord()?.workedMinutes ?? 0) }}</strong></div>
+                </div>
+                <div class="punch-actions">
+                  <button type="button" class="btn punch-in" [disabled]="punching() || !!todayRecord()?.inAt || !canPunch()" (click)="punch('IN')">
+                    <app-icon name="check" [size]="18" />{{ punching() ? 'Recording…' : 'IN — Mark arrival' }}
+                  </button>
+                  <button type="button" class="btn punch-out" [disabled]="punching() || !todayRecord()?.inAt || !!todayRecord()?.outAt || !canPunch()" (click)="punch('OUT')">
+                    <app-icon name="logout" [size]="18" />{{ punching() ? 'Recording…' : 'OUT — Mark departure' }}
+                  </button>
+                </div>
+                @if (punchError()) { <p class="form-error" role="alert">{{ punchError() }}</p> }
+                @if (!canPunch()) { <p class="muted small setup-hint">Attendance punching needs a configured school shift and campus geofence. Contact an administrator.</p> }
+              </section>
+              <section class="card map-card">
+                <div class="section-heading"><div><h2>School campus</h2><p class="muted small">Permitted radius: {{ settings()?.geofenceRadiusMeters ?? 'Not set' }} m</p></div></div>
+                <app-google-map [latitude]="settings()?.campusLatitude ?? null" [longitude]="settings()?.campusLongitude ?? null" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="School campus location" />
+              </section>
+              <section class="card location-card">
+                <div class="section-heading"><div><h2>Latest punch location</h2><p class="muted small">GPS is accessed only when you punch IN or OUT.</p></div></div>
+                @if (todayRecord()?.outLatitude !== null && todayRecord()?.outLatitude !== undefined) {
+                  <app-google-map [latitude]="todayRecord()?.outLatitude ?? null" [longitude]="todayRecord()?.outLongitude ?? null" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="OUT punch location" />
+                } @else if (todayRecord()?.inLatitude !== null && todayRecord()?.inLatitude !== undefined) {
+                  <app-google-map [latitude]="todayRecord()?.inLatitude ?? null" [longitude]="todayRecord()?.inLongitude ?? null" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="IN punch location" />
+                } @else { <p class="empty-note">No punch location recorded today.</p> }
+              </section>
+              <section class="card month-summary">
+                <div class="section-heading"><div><h2>Monthly summary</h2><p class="muted small">{{ month }}</p></div><input class="input month-input" type="month" [value]="month" (change)="setMonth($any($event.target).value)" /></div>
+                <div class="summary-metrics">
+                  <div><strong>{{ monthly()?.present ?? 0 }}</strong><span>Present</span></div>
+                  <div><strong>{{ monthly()?.late ?? 0 }}</strong><span>Late</span></div>
+                  <div><strong>{{ monthly()?.absent ?? 0 }}</strong><span>Absent</span></div>
+                  <div><strong>{{ monthly()?.missingOut ?? 0 }}</strong><span>Missing OUT</span></div>
+                  <div><strong>{{ workedHours(monthly()?.totalWorkedMinutes ?? 0) }}</strong><span>Hours worked</span></div>
+                </div>
+              </section>
+            </div>
+          }
+
+          @if (teacherTab() === 'history') {
+            <section class="card">
+              <div class="section-heading"><div><h2>Attendance log</h2><p class="muted small">Filter your own attendance records.</p></div></div>
+              <div class="filter-row">
+                <label>From <input class="input" type="date" [(ngModel)]="fromDate" (change)="loadRecords()" /></label>
+                <label>To <input class="input" type="date" [(ngModel)]="toDate" (change)="loadRecords()" /></label>
+                <button class="btn" type="button" (click)="setTodayFilter()">Today</button>
+                <button class="btn" type="button" (click)="setMonthFilter()">This month</button>
+              </div>
+              <div class="table-wrap"><table class="table attendance-table">
+                <thead><tr><th>Date</th><th>IN</th><th>OUT</th><th>Shift</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  @for (r of records(); track r.id) {
+                    <tr><td>{{ formatDate(r.attendanceDate, 'long') }}</td><td>{{ formatTime(r.inAt) }}</td><td>{{ formatTime(r.outAt) }}</td>
+                      <td>{{ shiftLabel() }}</td><td>{{ hasLocation(r) ? 'GPS recorded' : '—' }}</td><td><app-badge [value]="recordStatus(r)" /></td>
+                      <td><button class="btn sm" type="button" (click)="selectedRecord.set(r)">Details</button></td></tr>
+                  } @empty { <tr><td colspan="7" class="empty">No attendance records for this period.</td></tr> }
+                </tbody>
+              </table></div>
+              <app-pager [page]="recordPage()" [size]="recordSize()" [total]="recordTotal()" [totalPages]="recordPages()" (pageChange)="setRecordPage($event)" (sizeChange)="setRecordSize($event)" />
+            </section>
+          }
+
+          @if (teacherTab() === 'calendar') {
+            <section class="card">
+              <div class="section-heading"><div><h2>Attendance calendar</h2><p class="muted small">Monthly view of recorded attendance.</p></div><input class="input month-input" type="month" [value]="month" (change)="setMonth($any($event.target).value)" /></div>
+              <div class="calendar">
+                @for (dayName of weekDays; track dayName) { <span class="weekday">{{ dayName }}</span> }
+                @for (day of calendarDays(); track $index) {
+                  @if (day.date) { <button type="button" class="calendar-day" [class]="day.css" [attr.aria-label]="day.label" (click)="day.record && (selectedRecord.set(day.record))">
+                    <strong>{{ day.number }}</strong><small>{{ day.status }}</small>
+                  </button> } @else { <span class="calendar-empty"></span> }
+                }
+              </div>
+              <div class="calendar-legend"><span><i class="present"></i>Present</span><span><i class="late"></i>Late</span><span><i class="absent"></i>Absent</span></div>
+            </section>
+          }
+
+          @if (teacherTab() === 'requests') {
+            <div class="request-layout">
+              <section class="card">
+                <div class="section-heading"><div><h2>Raise attendance request</h2><p class="muted small">Teachers cannot directly edit attendance; an administrator reviews every request.</p></div></div>
+                <form class="request-form" (ngSubmit)="submitRequest()">
+                  <label>Attendance date<input class="input" type="date" name="requestDate" [(ngModel)]="requestDate" [max]="settings()?.today ?? ''" required /></label>
+                  <label>Request type<select class="input" name="requestType" [(ngModel)]="requestType">
+                    @for (type of correctionTypes; track type.value) { <option [value]="type.value">{{ type.label }}</option> }
+                  </select></label>
+                  <div class="form-grid">
+                    <label>Requested IN time<input class="input" type="time" name="requestedIn" [(ngModel)]="requestedInTime" /></label>
+                    <label>Requested OUT time<input class="input" type="time" name="requestedOut" [(ngModel)]="requestedOutTime" /></label>
+                  </div>
+                  <label>Reason<textarea class="input" name="reason" [(ngModel)]="requestReason" maxlength="500" required></textarea></label>
+                  <label>Optional attachment<input class="input file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" (change)="chooseAttachment($event)" /></label>
+                  @if (requestError()) { <p class="form-error" role="alert">{{ requestError() }}</p> }
+                  <button class="btn primary" type="submit" [disabled]="requesting()">{{ requesting() ? 'Submitting…' : 'Submit request' }}</button>
+                </form>
+              </section>
+              <section class="card">
+                <div class="section-heading"><div><h2>My attendance requests</h2><p class="muted small">Track review status and administrator remarks.</p></div></div>
+                <div class="request-list">
+                  @for (request of correctionRows(); track request.id) {
+                    <article class="request-item"><div class="request-top"><strong>{{ request.requestNumber }}</strong><app-badge [value]="request.status" /></div>
+                      <p>{{ request.requestType.replaceAll('_', ' ') }} · {{ formatDate(request.attendanceDate) }}</p>
+                      <small class="muted">IN {{ request.requestedInTime ?? '—' }} · OUT {{ request.requestedOutTime ?? '—' }}</small>
+                      <p class="request-reason">{{ request.reason }}</p>
+                      @if (request.attachmentUrl) { <button class="text-button" type="button" (click)="openAttachment(request)">Download attachment</button> }
+                      @if (request.reviewNote) { <p class="review-note">Admin: {{ request.reviewNote }}</p> }
+                    </article>
+                  } @empty { <p class="empty-note">No attendance requests yet.</p> }
+                </div>
+                <app-pager [page]="correctionPage()" [size]="correctionSize()" [total]="correctionTotal()" [totalPages]="correctionPages()" (pageChange)="setCorrectionPage($event)" (sizeChange)="setCorrectionSize($event)" />
+              </section>
+            </div>
+          }
+        } @else if (loading()) { <p class="empty card">Loading teacher attendance…</p> }
+      } @else {
+        <nav class="tabs" aria-label="Administrator attendance sections">
+          <button type="button" [class.active]="adminTab() === 'dashboard'" (click)="adminTab.set('dashboard')">Dashboard</button>
+          <button type="button" [class.active]="adminTab() === 'records'" (click)="openAdminRecords()">Attendance records</button>
+          <button type="button" [class.active]="adminTab() === 'requests'" (click)="openAdminRequests()">Correction approvals</button>
+          <button type="button" [class.active]="adminTab() === 'reports'" (click)="adminTab.set('reports')">Reports</button>
+        </nav>
+        @if (adminTab() === 'dashboard') {
+          <div class="admin-dashboard">
+            <section class="card admin-summary">
+              <div class="section-heading"><div><h2>Today's staff attendance</h2><p class="muted small">{{ formatDate(settings()?.today ?? null, 'long') }}</p></div><button class="btn primary" type="button" (click)="openAdminRecords()">View records</button></div>
+              <div class="summary-metrics">
+                <div><strong>{{ adminSummary()?.present ?? 0 }}</strong><span>Present</span></div>
+                <div><strong>{{ adminSummary()?.late ?? 0 }}</strong><span>Late</span></div>
+                <div><strong>{{ adminSummary()?.absent ?? 0 }}</strong><span>Absent / missing IN</span></div>
+                <div><strong>{{ adminSummary()?.missingOut ?? 0 }}</strong><span>Missing OUT</span></div>
+                <div><strong>{{ adminSummary()?.pendingCorrections ?? 0 }}</strong><span>Pending requests</span></div>
+              </div>
+            </section>
+            <section class="card map-card">
+              <div class="section-heading"><div><h2>Campus geofence</h2><p class="muted small">School radius: {{ settings()?.geofenceRadiusMeters ?? 'Not configured' }} m</p></div><a class="small" routerLink="/school">Manage shift and location</a></div>
+              <app-google-map [latitude]="settings()?.campusLatitude ?? null" [longitude]="settings()?.campusLongitude ?? null" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="School campus geofence" />
+            </section>
+            <section class="card">
+              <div class="section-heading"><div><h2>Manual attendance punch</h2><p class="muted small">Admin entry and geofence override require a reason and are audited.</p></div></div>
+              <div class="admin-punch-form">
+                <label>Teacher<select class="input" [(ngModel)]="adminTeacherId"><option [ngValue]="null">Select teacher</option>@for (teacher of teacherOptions(); track teacher.id) { <option [ngValue]="teacher.id">{{ teacher.name }} · {{ teacher.employeeCode }}</option> }</select></label>
+                <label>Punch<select class="input" [(ngModel)]="adminPunchType"><option value="IN">IN</option><option value="OUT">OUT</option></select></label>
+                <label>Date<input class="input" type="date" [(ngModel)]="adminPunchDate" /></label>
+                <label>Time<input class="input" type="time" [(ngModel)]="adminPunchTime" /></label>
+                <label>Latitude<input class="input" type="number" step="0.0000001" [(ngModel)]="adminLatitude" /></label>
+                <label>Longitude<input class="input" type="number" step="0.0000001" [(ngModel)]="adminLongitude" /></label>
+                <label class="wide-field">Reason<input class="input" [(ngModel)]="adminPunchReason" maxlength="500" /></label>
+                <button class="btn primary" type="button" [disabled]="adminPunching()" (click)="submitAdminPunch()">{{ adminPunching() ? 'Saving…' : 'Record punch' }}</button>
+              </div>
+            </section>
+          </div>
+        }
+        @if (adminTab() === 'records') {
+          <section class="card">
+            <div class="section-heading"><div><h2>Teacher attendance records</h2><p class="muted small">Search, filter and inspect each teacher's punch locations.</p></div></div>
+            <div class="filter-row">
+              <label>From <input class="input" type="date" [(ngModel)]="fromDate" (change)="loadRecords()" /></label>
+              <label>To <input class="input" type="date" [(ngModel)]="toDate" (change)="loadRecords()" /></label>
+              <label>Search <input class="input" type="search" [(ngModel)]="searchTerm" (input)="debouncedSearch()" placeholder="Teacher or employee ID" /></label>
+              <label>Status<select class="input" [(ngModel)]="statusFilter" (change)="loadRecords()"><option value="">All statuses</option><option value="PRESENT">Present</option><option value="LATE">Late</option><option value="ABSENT">Absent</option></select></label>
+              <button class="btn" type="button" (click)="setTodayFilter()">Today</button>
+              <button class="btn" type="button" (click)="setMonthFilter()">This month</button>
+            </div>
+            <div class="table-wrap"><table class="table attendance-table">
+              <thead><tr><th>Teacher</th><th>Date</th><th>IN / OUT</th><th>Shift</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                @for (r of records(); track r.id) {
+                  <tr><td><strong>{{ r.teacherName }}</strong><small class="muted">{{ r.employeeCode }}</small></td>
+                    <td>{{ formatDate(r.attendanceDate) }}</td><td>{{ formatTime(r.inAt) }} / {{ formatTime(r.outAt) }}</td>
+                    <td>{{ shiftLabel() }}</td><td>{{ hasLocation(r) ? 'GPS saved' : 'Manual / no GPS' }}</td>
+                    <td><app-badge [value]="recordStatus(r)" />@if (r.inAt && !r.outAt) { <small class="missing-label">Missing OUT</small> }</td>
+                    <td><button class="btn sm" type="button" (click)="selectedRecord.set(r)">Details / map</button></td></tr>
+                } @empty { <tr><td colspan="7" class="empty">No teacher attendance records for this period.</td></tr> }
+              </tbody>
+            </table></div>
+            <app-pager [page]="recordPage()" [size]="recordSize()" [total]="recordTotal()" [totalPages]="recordPages()" (pageChange)="setRecordPage($event)" (sizeChange)="setRecordSize($event)" />
+          </section>
+        }
+        @if (adminTab() === 'requests') {
+          <section class="card">
+            <div class="section-heading"><div><h2>Correction approval queue</h2><p class="muted small">Approved requests update attendance through the audited service.</p></div>
+              <select class="input status-select" [(ngModel)]="correctionStatusFilter" (change)="loadCorrections()"><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select>
+            </div>
+            <div class="request-list">
+              @for (request of correctionRows(); track request.id) {
+                <article class="request-item admin-request">
+                  <div class="request-top"><strong>{{ request.requestNumber }} · {{ request.teacherName }} ({{ request.employeeCode }})</strong><app-badge [value]="request.status" /></div>
+                  <p>{{ request.requestType.replaceAll('_', ' ') }} · {{ formatDate(request.attendanceDate) }}</p>
+                  <small class="muted">Requested IN {{ request.requestedInTime ?? '—' }} · OUT {{ request.requestedOutTime ?? '—' }}</small>
+                  <p class="request-reason">{{ request.reason }}</p>
+                  @if (request.attachmentUrl) { <button class="text-button" type="button" (click)="openAttachment(request)">Download attachment</button> }
+                  @if (request.reviewNote) { <p class="review-note">Admin: {{ request.reviewNote }}</p> }
+                  @if (request.status === 'PENDING') {
+                    <div class="review-controls"><input class="input" [value]="reviewNotes()[request.id] ?? ''" (input)="setReviewNote(request.id, $any($event.target).value)" placeholder="Optional administrator remark" maxlength="500" />
+                      <button class="btn approve" type="button" (click)="review(request, 'APPROVED')">Approve</button>
+                      <button class="btn reject" type="button" (click)="review(request, 'REJECTED')">Reject</button></div>
+                  }
+                </article>
+              } @empty { <p class="empty-note">No {{ correctionStatusFilter.toLowerCase() }} correction requests.</p> }
+            </div>
+            <app-pager [page]="correctionPage()" [size]="correctionSize()" [total]="correctionTotal()" [totalPages]="correctionPages()" (pageChange)="setCorrectionPage($event)" (sizeChange)="setCorrectionSize($event)" />
+          </section>
+        }
+        @if (adminTab() === 'reports') {
+          <section class="card">
+            <div class="section-heading"><div><h2>Attendance reports</h2><p class="muted small">Choose a daily, weekly or monthly period; export Excel or PDF.</p></div></div>
+            <div class="filter-row report-filters">
+              <label>Period<select class="input" [(ngModel)]="reportPreset" (change)="applyReportPreset()"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="custom">Custom range</option></select></label>
+              <label>From<input class="input" type="date" [(ngModel)]="reportFrom" /></label>
+              <label>To<input class="input" type="date" [(ngModel)]="reportTo" /></label>
+              <button class="btn primary" type="button" [disabled]="exporting()" (click)="exportReport('xlsx')">Excel (.xlsx)</button>
+              <button class="btn" type="button" [disabled]="exporting()" (click)="exportReport('pdf')">PDF</button>
+            </div>
+          </section>
+        }
+      }
+
+      @if (selectedRecord(); as record) {
+        <app-modal title="Attendance details" [wide]="true" (closed)="selectedRecord.set(null)">
+          <div class="detail-grid">
+            <p><span>Teacher</span><strong>{{ record.teacherName }} · {{ record.employeeCode }}</strong></p>
+            <p><span>Date</span><strong>{{ formatDate(record.attendanceDate, 'long') }}</strong></p>
+            <p><span>Status</span><app-badge [value]="recordStatus(record)" /></p>
+            <p><span>Working hours</span><strong>{{ workedHours(record.workedMinutes) }}</strong></p>
+            <p><span>IN / OUT</span><strong>{{ formatTime(record.inAt) }} / {{ formatTime(record.outAt) }}</strong></p>
+            @if (record.inOverrideReason) { <p><span>IN override</span><strong>{{ record.inOverrideReason }}</strong></p> }
+            @if (record.outOverrideReason) { <p><span>OUT override</span><strong>{{ record.outOverrideReason }}</strong></p> }
+          </div>
+          <div class="detail-maps">
+            @if (record.inLatitude !== null) { <div><h3>IN location</h3><app-google-map [latitude]="record.inLatitude" [longitude]="record.inLongitude" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="Attendance IN location" /></div> }
+            @if (record.outLatitude !== null) { <div><h3>OUT location</h3><app-google-map [latitude]="record.outLatitude" [longitude]="record.outLongitude" [apiKey]="settings()?.googleMapsApiKey ?? ''" title="Attendance OUT location" /></div> }
+            @if (record.inLatitude === null && record.outLatitude === null) { <p class="empty-note">No GPS coordinates are associated with this attendance record.</p> }
+          </div>
+        </app-modal>
+      }
+    </div>
+  

@@ -1,0 +1,8 @@
+.student-title { display: flex; align-items: center; gap: 14px; } .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; } dt { color: var(--text-2); } dd { margin: 0; } .top { margin-top: 14px; }
+    .history-entry { padding: 12px 0; border-top: 1px solid var(--border); }
+    .history-entry:first-child { border-top: 0; }
+    .history-meta, .history-values { display: flex; justify-content: space-between; gap: 12px; }
+    .history-values { margin-top: 8px; }
+    .history-values span { display: grid; gap: 4px; min-width: 0; max-width: 49%; }
+    code { overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text-2); font: .78rem/1.45 ui-monospace, monospace; }
+    @media (max-width: 560px) { .history-meta, .history-values { flex-direction: column; } .history-values span { max-width: 100%; } }

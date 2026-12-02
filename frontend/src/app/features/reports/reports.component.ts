@@ -13,31 +13,8 @@ const TITLES: Record<Kind, string> = { 'student-summary': 'Students per class', 
   selector: 'app-reports',
   imports: [FormsModule, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <header class="page-head"><div><h1>Reports</h1><p class="muted">Summaries are calculated by the database, so they stay fast with large schools.</p></div></header>
-      <section class="card toolbar">
-        <select class="input f" aria-label="Report" [ngModel]="kind()" (ngModelChange)="pick($event)">
-          @for (k of kinds; track k) { <option [value]="k">{{ titles[k] }}</option> }
-        </select>
-        @if (kind() === 'attendance-summary') { <input class="input f" type="date" [(ngModel)]="from" aria-label="From date" /><input class="input f" type="date" [(ngModel)]="to" aria-label="To date" /> }
-        @if (kind() === 'exam-result-summary') { <select class="input f" [(ngModel)]="examId" aria-label="Exam"><option [ngValue]="null">Choose an exam</option>@for (e of exams(); track e.id) { <option [ngValue]="e.id">{{ e.name }}</option> }</select> }
-        <button class="btn primary" (click)="run()">Run report</button>
-        <button class="btn" [disabled]="!rows().length" (click)="csv()">Download CSV</button>
-      </section>
-      <section class="card flush">
-        <div class="table-wrap"><table class="table">
-          <thead><tr>@for (c of cols(); track c) { <th>{{ nice(c) }}</th> }</tr></thead>
-          <tbody>@for (r of visibleRows(); track $index) { <tr>@for (c of cols(); track c) { <td>{{ r[c] }}</td> }</tr> }
-            @empty { <tr><td class="empty" [attr.colspan]="cols().length || 1">{{ ran() ? 'No data for this report.' : 'Choose a report and run it.' }}</td></tr> }</tbody>
-        </table></div>
-        @if (rows().length) {
-          <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="pageCount()"
-            (pageChange)="setPage($event)" (sizeChange)="setSize($event)" />
-        }
-      </section>
-    </div>`,
-  styles: [`.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px; } .f { flex: 1 1 180px; width: auto; }`],
+  templateUrl: './reports.component.html',
+  styleUrl: './reports.component.css',
 })
 export class ReportsComponent {
   private api = inject(ApiService);

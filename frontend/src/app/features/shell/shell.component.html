@@ -13,6 +13,9 @@
         (click)="closeDrawer()"
         aria-label="School Management dashboard"
       >
+        @if (tenant.config()?.applicationLogoUrl; as appLogo) {
+          <img [src]="appLogo" alt="" width="32" height="32" />
+        } @else {
         <svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
           <rect width="48" height="48" rx="12" fill="var(--color-primary-light)" />
           <path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary)" />
@@ -21,7 +24,11 @@
             fill="var(--color-secondary)"
           />
         </svg>
-        <span class="brand-name">School<br />Management</span>
+        }
+        @if (tenant.config()?.logoUrl; as orgLogo) {
+          <img [src]="orgLogo" [alt]="tenant.config()?.organizationName ?? 'School'" width="32" height="32" class="organization-logo" />
+        }
+        <span class="brand-name">{{ tenant.config()?.organizationName ?? 'School Management' }}</span>
       </a>
       <button
         #drawerCloseButton
@@ -109,6 +116,9 @@
         (click)="closeDrawer()"
         aria-label="School Management dashboard"
       >
+        @if (tenant.config()?.applicationLogoUrl; as appLogo) {
+          <img [src]="appLogo" alt="" width="30" height="30" />
+        } @else {
         <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true">
           <rect width="48" height="48" rx="12" fill="var(--color-primary-light)" />
           <path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary)" />
@@ -117,7 +127,11 @@
             fill="var(--color-secondary)"
           />
         </svg>
-        <span class="top-brand-name">School Management</span>
+        }
+        @if (tenant.config()?.logoUrl; as orgLogo) {
+          <img [src]="orgLogo" [alt]="tenant.config()?.organizationName ?? 'School'" width="30" height="30" class="organization-logo" />
+        }
+        <span class="top-brand-name">{{ tenant.config()?.organizationName ?? 'School Management' }}</span>
       </a>
 
       @if (canSearch()) {

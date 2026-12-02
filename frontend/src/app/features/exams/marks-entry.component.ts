@@ -13,42 +13,8 @@ interface Row { studentId: number; name: string; rollNumber: number | null; mark
   selector: 'app-marks-entry',
   imports: [FormsModule, RouterLink, BadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <header class="page-head">
-        <div><h1>{{ subject() }} marks</h1><p class="muted">{{ exam() }} · maximum {{ max() }}. Save as draft while you work; publish when final.</p></div>
-        <a class="btn" routerLink="/exams">Back to exams</a>
-      </header>
-      <section class="card toolbar">
-        <select class="input" aria-label="Section" (change)="pick($any($event.target).value)">
-          <option value="">Choose a section</option>@for (s of sections(); track s.id) { <option [value]="s.id">Section {{ s.label }}</option> }
-        </select>
-      </section>
-
-      @if (rows().length) {
-        <section class="card flush">
-          <div class="bar"><span><strong>{{ filled() }}</strong> of {{ rows().length }} entered</span><span class="spacer"></span>
-            <button class="btn" [disabled]="busy()" (click)="save(false)">Save draft</button>
-            <button class="btn primary" [disabled]="busy()" (click)="save(true)">Publish marks</button></div>
-          @for (r of rows(); track r.studentId) {
-            <div class="stu">
-              <span class="roll">{{ r.rollNumber ?? '' }}</span><span class="nm">{{ r.name }}</span>
-              @if (r.status === 'PUBLISHED') { <app-badge value="PUBLISHED" /> }
-              <input class="input m" type="number" min="0" [max]="max()" step="0.5" [(ngModel)]="r.v" [attr.aria-label]="'Marks for ' + r.name" placeholder="—" [class.invalid]="over(r)" />
-              <input class="input rm" [(ngModel)]="r.r" [attr.aria-label]="'Remarks for ' + r.name" placeholder="Remarks" />
-              <span class="gr">{{ r.grade }}</span>
-            </div>
-          }
-        </section>
-      } @else if (sectionId()) { <p class="empty card">No active students in this section.</p> }
-    </div>`,
-  styles: [`
-    .toolbar { margin-bottom: 14px; padding: 12px; max-width: 320px; }
-    .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; background: var(--navy-soft); position: sticky; top: var(--header-h); z-index: 5; }
-    .stu { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--border); }
-    .roll { width: 28px; text-align: right; color: var(--text-2); } .nm { flex: 1; min-width: 0; } .m { width: 96px; } .rm { width: 200px; } .gr { width: 36px; font-weight: 600; color: var(--navy); }
-    @media (max-width: 700px) { .stu { flex-wrap: wrap; } .rm { flex: 1 1 100%; width: auto; } }
-  `],
+  templateUrl: './marks-entry.component.html',
+  styleUrl: './marks-entry.component.css'
 })
 export class MarksEntryComponent {
   id = input.required<string>();

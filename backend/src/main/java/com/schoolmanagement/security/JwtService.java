@@ -3,6 +3,8 @@ package com.schoolmanagement.security;
 import com.schoolmanagement.config.AppProperties;
 import com.schoolmanagement.user.Role;
 import com.schoolmanagement.user.User;
+import com.schoolmanagement.tenant.TenantContext;
+import com.schoolmanagement.tenant.TenantInfo;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -30,8 +32,10 @@ public class JwtService {
 
     public String createAccessToken(User u) {
         Instant now = Instant.now();
+        TenantInfo tenant = TenantContext.get();
         var builder = Jwts.builder()
                 .subject(String.valueOf(u.getId()))
+                .claim("tenant", tenant == null ? null : tenant.domainName())
                 .claim("schoolId", u.getSchoolId())
                 .claim("username", u.getUsername())
                 .claim("name", u.getFullName())
@@ -50,6 +54,7 @@ public class JwtService {
         Number profile = c.get("profileId", Number.class);
         return new AuthUser(Long.valueOf(c.getSubject()), c.get("schoolId", Number.class).longValue(),
                 c.get("username", String.class), c.get("name", String.class),
-                Role.valueOf(c.get("role", String.class)), profile == null ? null : profile.longValue());
+                Role.valueOf(c.get("role", String.class)), profile == null ? null : profile.longValue(),
+                c.get("tenant", String.class));
     }
 }

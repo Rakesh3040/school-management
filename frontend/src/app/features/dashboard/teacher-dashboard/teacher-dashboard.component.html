@@ -1,0 +1,45 @@
+<div class="dashboard-teacher">
+  @if (profile(); as teacher) {
+    <section class="card teacher-profile">
+      <app-profile-photo resourcePath="/teachers" [recordId]="teacher.id" [hasPhoto]="teacher.hasPhoto" [name]="teacher.name" [diameter]="64" />
+      <div class="profile-copy">
+        <span class="profile-kicker">Teacher profile</span>
+        <h2>{{ teacher.name }}</h2>
+        <p class="muted">{{ teacher.designation ?? 'Teacher' }} · {{ teacher.department ?? 'School staff' }}</p>
+        <div class="profile-meta">
+          @if (teacher.employeeCode) { <span><app-icon name="briefcase" [size]="14" />{{ teacher.employeeCode }}</span> }
+          @if (teacher.email) { <span><app-icon name="mail" [size]="14" />{{ teacher.email }}</span> }
+        </div>
+      </div>
+    </section>
+  }
+
+  <div class="grid dashboard-teacher-stats">
+    <div class="card stat"><app-icon class="stat-icon blue" name="calendar" [size]="20" /><span class="label">Today's classes</span><span class="value">{{ dashboard().todaysClasses }}</span></div>
+    <div class="card stat"><app-icon class="stat-icon violet" name="layers" [size]="20" /><span class="label">Assigned class sections</span><span class="value">{{ scope().length }}</span></div>
+    <div class="card stat"><app-icon class="stat-icon teal" name="users" [size]="20" /><span class="label">Students assigned</span><span class="value">{{ studentCount() ?? '—' }}</span></div>
+    <a class="card stat link" routerLink="/attendance"><app-icon class="stat-icon amber" name="check" [size]="20" /><span class="label">Attendance pending</span><span class="value">{{ dashboard().attendancePending }}</span><span class="hint">Classes not marked today</span></a>
+    <a class="card stat link" routerLink="/assignments"><app-icon class="stat-icon blue" name="edit" [size]="20" /><span class="label">Assignments to grade</span><span class="value">{{ dashboard().assignmentsToGrade }}</span></a>
+    <a class="card stat link" routerLink="/leave"><app-icon class="stat-icon violet" name="calendar" [size]="20" /><span class="label">Leave requests</span><span class="value">{{ dashboard().pendingLeaves }}</span></a>
+  </div>
+
+  <div class="grid dashboard-teacher-grid">
+    <section class="card"><div class="card-title"><h2>Today's timetable</h2><a routerLink="/timetable" class="small">Full week</a></div>
+      <div class="timetable-list">@for (t of timetableItems(); track t.id) { <div class="timetable-item"><time>{{ hm(t.startTime) }}</time><div class="schedule-line"></div><div class="schedule-content"><strong>{{ t.subjectName }}</strong><small class="muted">Class {{ t.className }}-{{ t.sectionName }}@if (t.roomNumber) { · Room {{ t.roomNumber }} }</small></div></div> } @empty { <p class="empty-inline">No classes today.</p> }</div>
+      @if (timetablePageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="timetablePage() === 0" (click)="changeTimetablePage(-1)">Previous</button><span class="muted small">{{ timetablePage() + 1 }} / {{ timetablePageCount() }}</span><button class="btn sm" [disabled]="timetablePage() >= timetablePageCount() - 1" (click)="changeTimetablePage(1)">Next</button></div> }</section>
+    <section class="card"><div class="card-title"><h2>Upcoming exams</h2></div>
+      <div class="exam-list">@for (e of examItems(); track e.id) { <div class="exam-item"><div class="exam-date"><strong>{{ e.examDate | date: 'd' }}</strong><span>{{ e.examDate | date: 'MMM' }}</span></div><div class="exam-copy"><strong>{{ e.subjectName }}</strong><small class="muted">{{ e.examName }} · Class {{ e.className }}{{ e.sectionName ? '-' + e.sectionName : '' }}</small></div></div> } @empty { <p class="empty-inline">No exams scheduled.</p> }</div>
+      @if (examPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="examPage() === 0" (click)="changeExamPage(-1)">Previous</button><span class="muted small">{{ examPage() + 1 }} / {{ examPageCount() }}</span><button class="btn sm" [disabled]="examPage() >= examPageCount() - 1" (click)="changeExamPage(1)">Next</button></div> }</section>
+  </div>
+
+  <div class="grid dashboard-teacher-grid">
+    <section class="card"><div class="card-title"><h2>Assigned classes</h2></div>
+      <div class="class-list">@for (item of classItems(); track item.classId + '-' + item.sectionId) { <div class="class-item"><div class="class-icon"><app-icon name="layers" [size]="16" /></div><div><strong>{{ item.className }} · {{ item.sectionName }}</strong><small class="muted">{{ subjectsFor(item.classId, item.sectionId) }}</small></div></div> }
+        @empty { <p class="empty-inline">{{ scopeError() ?? 'No class sections assigned.' }}</p> }</div>
+      @if (classPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="classPage() === 0" (click)="changeClassPage(-1)">Previous</button><span class="muted small">{{ classPage() + 1 }} / {{ classPageCount() }}</span><button class="btn sm" [disabled]="classPage() >= classPageCount() - 1" (click)="changeClassPage(1)">Next</button></div> }</section>
+    <section class="card"><div class="card-title"><h2>Recent activity</h2><a routerLink="/notifications" class="small">Notifications</a></div>
+      <div class="activity-list">@for (n of activityItems(); track n.id) { <div class="activity-item"><div class="activity-icon"><app-icon name="bell" [size]="15" /></div><div class="activity-copy"><strong>{{ n.title }}</strong><small class="muted">{{ n.message }}</small></div><time class="muted small">{{ n.createdAt | date: 'd MMM, h:mm a' }}</time></div> }
+        @empty { <p class="empty-inline">{{ activityError() ?? 'No recent activity.' }}</p> }</div>
+      @if (activityPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="activityPage() === 0" (click)="changeActivityPage(-1)">Previous</button><span class="muted small">{{ activityPage() + 1 }} / {{ activityPageCount() }}</span><button class="btn sm" [disabled]="activityPage() >= activityPageCount() - 1" (click)="changeActivityPage(1)">Next</button></div> }</section>
+  </div>
+</div>

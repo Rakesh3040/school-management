@@ -15,51 +15,8 @@ import { PagerComponent } from '../../shared/pager.component';
   selector: 'app-leave',
   imports: [DatePipe, ReactiveFormsModule, BadgeComponent, ModalComponent, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <header class="page-head"><div><h1>Leave</h1><p class="muted">{{ sub() }}</p></div>
-        @if (canApply() && tab() === 'mine') { <button class="btn primary" (click)="openApply()">Apply for leave</button> }</header>
-
-      @if (canApply() && canDecide()) {
-        <div class="tabs mb"><button class="tab" [class.active]="tab() === 'mine'" (click)="setTab('mine')">My leave</button>
-          <button class="tab" [class.active]="tab() === 'queue'" (click)="setTab('queue')">Approvals</button></div>
-      }
-
-      <section class="card flush">
-        @for (l of rows(); track l.id) {
-          <article class="item">
-            <div class="main"><strong>{{ tab() === 'queue' || !canApply() ? l.applicantName + ' · ' : '' }}{{ l.leaveType }}</strong>
-              <span class="muted small">{{ l.fromDate | date: 'd MMM' }} – {{ l.toDate | date: 'd MMM y' }}</span><span>{{ l.reason }}</span>
-              @if (l.remarks) { <span class="muted small">Reply: {{ l.remarks }}</span> }</div>
-            <div class="side"><app-badge [value]="l.status" />
-              @if (tab() === 'queue' && l.status === 'PENDING') { <button class="btn sm primary" (click)="decide(l, 'APPROVED')">Approve</button><button class="btn sm danger" (click)="decide(l, 'REJECTED')">Reject</button> }
-              @if (tab() === 'mine' && canApply() && l.status === 'PENDING') { <button class="btn sm" (click)="cancel(l)">Cancel</button> }</div>
-          </article>
-        } @empty { <p class="empty">{{ loading() ? 'Loading…' : 'No leave requests.' }}</p> }
-        <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="pages()" (pageChange)="page.set($event); load()" (sizeChange)="size.set($event); page.set(0); load()" />
-      </section>
-    </div>
-
-    @if (applying()) {
-      <app-modal title="Apply for leave" (closed)="applying.set(false)">
-        <form [formGroup]="form" (ngSubmit)="apply()" id="lv-form" novalidate><div class="form-grid">
-          <div class="field full"><label for="l1">Type *</label><select id="l1" class="input" formControlName="leaveType"><option>Sick</option><option>Casual</option><option>Family event</option><option>Other</option></select></div>
-          <div class="field"><label for="l2">From *</label><input id="l2" type="date" class="input" formControlName="fromDate" /></div>
-          <div class="field"><label for="l3">To *</label><input id="l3" type="date" class="input" formControlName="toDate" /></div>
-          <div class="field full"><label for="l4">Reason *</label><textarea id="l4" class="input" formControlName="reason" maxlength="500"></textarea></div>
-          <div class="field full"><label for="l5">Supporting document</label><input id="l5" type="file" (change)="attach($event)" />@if (fileName()) { <span class="muted small">{{ fileName() }}</span> }</div>
-        </div></form>
-        <ng-container footer><button class="btn" type="button" (click)="applying.set(false)">Cancel</button><button class="btn primary" type="submit" form="lv-form" [disabled]="form.invalid || busy()">Submit request</button></ng-container>
-      </app-modal>
-    }
-    @if (deciding(); as d) {
-      <app-modal [title]="(d.status === 'APPROVED' ? 'Approve' : 'Reject') + ' leave'" (closed)="deciding.set(null)">
-        <div class="field"><label for="d1">Message to the applicant (optional)</label><textarea id="d1" class="input" [value]="reply()" (input)="reply.set($any($event.target).value)"></textarea></div>
-        <ng-container footer><button class="btn" (click)="deciding.set(null)">Cancel</button><button class="btn primary" [disabled]="busy()" (click)="confirmDecision()">{{ d.status === 'APPROVED' ? 'Approve' : 'Reject' }}</button></ng-container>
-      </app-modal>
-    }`,
-  styles: [`.mb { margin-bottom: 14px; } .item { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--border); } .item:first-of-type { border-top: 0; }
-    .main { display: grid; gap: 3px; } .side { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; } @media (max-width: 700px) { .item { flex-direction: column; } }`],
+  templateUrl: './leave.component.html',
+  styleUrl: './leave.component.css'
 })
 export class LeaveComponent {
   private api = inject(ApiService);

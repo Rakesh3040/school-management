@@ -18,11 +18,21 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.util.List;
+import com.schoolmanagement.tenant.TenantException;
+import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(TenantException.class)
+    public ResponseEntity<Map<String, Object>> tenant(TenantException ex) {
+        return ResponseEntity.status(ex.status()).body(Map.of(
+                "status", ex.status(),
+                "error", ex.code(),
+                "message", ex.getMessage()));
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> validation(MethodArgumentNotValidException ex) {

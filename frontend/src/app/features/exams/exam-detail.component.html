@@ -1,0 +1,35 @@
+    <div class="page">
+      <header class="page-head">
+        <div><h1>{{ title() }}</h1><p class="muted">Exam schedule{{ staff() ? '. Open a subject to enter marks.' : '.' }}</p></div>
+        <div class="row"><a class="btn" routerLink="/exams">All exams</a>
+          @if (staff()) { <button class="btn primary" (click)="openAdd()">Add subject</button> }</div>
+      </header>
+      <section class="card flush">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Subject</th><th>Max</th><th>Pass</th>@if (staff()) { <th class="right">Actions</th> }</tr></thead>
+          <tbody>
+            @for (s of rows(); track s.id) {
+              <tr><td>{{ s.examDate | date: 'EEE, d MMM y' }}</td><td>{{ hm(s.startTime) }}{{ s.endTime ? ' – ' + hm(s.endTime) : '' }}</td><td>{{ s.className }}</td><td>{{ s.subjectName }}</td><td>{{ s.maxMarks }}</td><td>{{ s.passMarks }}</td>
+                @if (staff()) { <td class="actions"><a class="btn sm" [routerLink]="['/exam-schedules', s.id, 'marks']" [queryParams]="{ classId: s.classId, subject: s.subjectName, exam: s.examName, max: s.maxMarks }">Marks</a>
+                  @if (auth.has('ADMIN')) { <button class="btn sm danger" (click)="remove(s)">Remove</button> }</td> }
+              </tr>
+            } @empty { <tr><td [attr.colspan]="staff() ? 7 : 6" class="empty">Nothing scheduled yet.</td></tr> }
+          </tbody></table></div>
+      </section>
+    </div>
+
+    @if (adding()) {
+      <app-modal title="Add subject to exam" (closed)="adding.set(false)">
+        <form [formGroup]="form" (ngSubmit)="save()" id="es-form" novalidate><div class="form-grid">
+          <div class="field"><label for="e1">Class *</label><select id="e1" class="input" formControlName="classId"><option [ngValue]="null">Select…</option>@for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }</select></div>
+          <div class="field"><label for="e2">Subject *</label><select id="e2" class="input" formControlName="subjectId"><option [ngValue]="null">Select…</option>@for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.label }}</option> }</select></div>
+          <div class="field"><label for="e3">Date *</label><input id="e3" type="date" class="input" formControlName="examDate" /></div>
+          <div class="field"></div>
+          <div class="field"><label for="e4">Starts</label><input id="e4" type="time" class="input" formControlName="startTime" /></div>
+          <div class="field"><label for="e5">Ends</label><input id="e5" type="time" class="input" formControlName="endTime" /></div>
+          <div class="field"><label for="e6">Maximum marks *</label><input id="e6" type="number" min="1" class="input" formControlName="maxMarks" /></div>
+          <div class="field"><label for="e7">Pass marks *</label><input id="e7" type="number" min="0" class="input" formControlName="passMarks" /></div>
+        </div></form>
+        <ng-container footer><button class="btn" type="button" (click)="adding.set(false)">Cancel</button><button class="btn primary" type="submit" form="es-form" [disabled]="form.invalid">Add</button></ng-container>
+      </app-modal>
+    }

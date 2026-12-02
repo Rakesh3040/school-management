@@ -16,6 +16,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import com.schoolmanagement.tenant.TenantContext;
+import com.schoolmanagement.tenant.TenantException;
 
 @Component
 public class LocalFileStorage implements FileStorage {
@@ -31,10 +33,13 @@ public class LocalFileStorage implements FileStorage {
     private static final Pattern KEY = Pattern.compile("^[a-f0-9\\-]{36}\\.[a-z0-9]{2,5}$");
 
     private final Path root;
+    private final Path tenantsRoot;
 
     public LocalFileStorage(@Value("${app.storage.path:./uploads}") String path) throws IOException {
         this.root = Path.of(path).toAbsolutePath().normalize();
         Files.createDirectories(root);
+        this.tenantsRoot = root.resolve("tenants").normalize();
+        Files.createDirectories(tenantsRoot);
     }
 
     @Override
@@ -50,7 +55,9 @@ public class LocalFileStorage implements FileStorage {
 
         String key = UUID.randomUUID() + "." + ext;             // never trust the client's file name
         try {
-            Files.copy(file.getInputStream(), root.resolve(key), StandardCopyOption.REPLACE_EXISTING);
+            Path tenantDirectory = tenantDirectory();
+            Files.createDirectories(tenantDirectory);
+            Files.copy(file.getInputStream(), tenantDirectory.resolve(key), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new IllegalStateException("Could not store file", e);
         }
@@ -60,8 +67,15 @@ public class LocalFileStorage implements FileStorage {
     @Override
     public Resource load(String storageKey) {
         if (!KEY.matcher(storageKey).matches()) throw new ResourceNotFoundException("File", storageKey);
-        Path p = root.resolve(storageKey).normalize();
-        if (!p.startsWith(root) || !Files.exists(p)) throw new ResourceNotFoundException("File", storageKey);
+        Path p = tenantDirectory().resolve(storageKey).normalize();
+        if (!p.startsWith(tenantDirectory()) || !Files.exists(p)) throw new ResourceNotFoundException("File", storageKey);
         return new FileSystemResource(p);
+    }
+
+    private Path tenantDirectory() {
+        String domain = TenantContext.domainName();
+        if (domain == null) throw TenantException.missing();
+        String safeDomain = domain.replaceAll("[^a-z0-9.-]", "_");
+        return tenantsRoot.resolve(safeDomain).normalize();
     }
 }

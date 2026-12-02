@@ -1,0 +1,40 @@
+<main class="login">
+  <section class="panel">
+    <div class="brand">
+      @if (tenant.config(); as tenantConfig) {
+        @if (tenantConfig.applicationLogoUrl) {
+          <img class="tenant-app-logo" [src]="tenantConfig.applicationLogoUrl" alt="" width="44" height="44" />
+        }
+        @if (tenantConfig.logoUrl) {
+          <img class="tenant-org-logo" [src]="tenantConfig.logoUrl" [alt]="tenantConfig.organizationName" width="44" height="44" />
+        }
+        <h1>{{ tenantConfig.organizationName }}</h1>
+      } @else {
+        <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--color-primary)"/><path d="M24 11l14 7-14 7-14-7 14-7z" fill="var(--color-primary-light)"/><path d="M15 23v7c0 2.5 4 5 9 5s9-2.5 9-5v-7l-9 4.5L15 23z" fill="var(--color-secondary)"/></svg>
+        <h1>School Management System</h1>
+      }
+      <p class="muted">Sign in with the username your school gave you.</p>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="u">Email / Username</label>
+        <input id="u" class="input" formControlName="username" autocomplete="username" autocapitalize="none" [class.invalid]="bad('username')" />
+        @if (bad('username')) { <span class="error-text">Enter your username</span> }
+      </div>
+      <div class="field">
+        <label for="p">Password</label>
+        <input id="p" class="input" type="password" formControlName="password" autocomplete="current-password" [class.invalid]="bad('password')" />
+        @if (bad('password')) { <span class="error-text">Enter your password</span> }
+      </div>
+      @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
+      <button class="btn primary block" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+      <button class="link" type="button" (click)="forgot()">Forgot password?</button>
+    </form>
+    <div class="roles" aria-label="Account types">
+      @for (r of roles; track r.role) {
+        <button type="button" class="chip" [class.on]="picked() === r.role" (click)="pick(r)">{{ r.label }}</button>
+      }
+    </div>
+    @if (dev) { <p class="muted small">Development build: choosing an account type fills in its demo login.</p> }
+  </section>
+</main>

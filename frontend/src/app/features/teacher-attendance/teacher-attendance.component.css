@@ -1,0 +1,104 @@
+
+    :host { display: block; min-width: 0; }
+    .teacher-attendance-page { max-width: none; }
+    .timezone-chip { padding: 5px 9px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-text-secondary); font-size: .75rem; }
+    .teacher-identity { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .identity-main { min-width: 0; flex: 1; }
+    .identity-main h2 { font-size: 1.1rem; }
+    .identity-main p { margin-top: 2px; }
+    .eyebrow { color: var(--color-text-secondary); font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .identity-date { display: grid; gap: 2px; text-align: right; }
+    .identity-date span { color: var(--color-text-secondary); font-size: .7rem; }
+    .identity-date strong { color: var(--color-primary); font-size: .85rem; }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 12px; border-bottom: 1px solid var(--color-border); }
+    .tabs button { flex: 0 0 auto; padding: 10px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-text-secondary); cursor: pointer; font: inherit; font-size: .85rem; }
+    .tabs button.active { border-bottom-color: var(--color-accent); color: var(--color-primary); font-weight: 700; }
+    .teacher-dashboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+    .punch-card { grid-row: span 2; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .section-heading h2 { font-size: 1.05rem; }
+    .section-heading p { margin-top: 2px; }
+    .punch-times, .summary-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .punch-time, .summary-metrics > div { display: grid; align-content: center; gap: 4px; min-height: 70px; padding: 10px; border: 1px solid var(--color-border-light); border-radius: var(--radius-md); background: var(--color-surface-secondary); }
+    .punch-time span, .summary-metrics span { color: var(--color-text-secondary); font-size: .72rem; }
+    .punch-time strong, .summary-metrics strong { color: var(--color-primary); font-size: 1.05rem; }
+    .punch-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .punch-actions .btn { flex: 1; min-height: 48px; color: #fff; font-weight: 700; }
+    .punch-in { border-color: #16834b; background: #16834b; }
+    .punch-out { border-color: #c63e46; background: #c63e46; }
+    .punch-in:hover, .punch-out:hover { filter: brightness(.94); }
+    .setup-hint { margin-top: 10px; }
+    .month-summary { grid-column: 1 / -1; }
+    .month-input { max-width: 170px; }
+    .summary-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .map-card, .location-card { min-width: 0; }
+    .empty-note { display: grid; min-height: 92px; place-items: center; border: 1px dashed var(--color-border); border-radius: var(--radius-md); color: var(--color-text-secondary); text-align: center; }
+    .filter-row { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .filter-row label, .request-form label, .admin-punch-form label { display: grid; flex: 1 1 150px; gap: 4px; color: var(--color-text-secondary); font-size: .75rem; font-weight: 600; }
+    .filter-row .input, .request-form .input, .admin-punch-form .input { min-width: 0; }
+    .attendance-table td small { display: block; margin-top: 2px; }
+    .status-select { width: auto; min-width: 140px; }
+    .request-layout { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 12px; align-items: start; }
+    .request-form { display: grid; gap: 12px; }
+    .request-form textarea { min-height: 86px; resize: vertical; }
+    .file-input { padding: 7px; }
+    .request-item { padding: 12px 0; border-bottom: 1px solid var(--color-border-light); }
+    .request-item:first-child { padding-top: 0; }
+    .request-item:last-child { border-bottom: 0; }
+    .request-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .request-item > p { margin-top: 5px; }
+    .request-reason { color: var(--color-text-primary); font-size: .86rem; }
+    .review-note { padding: 8px; border-radius: var(--radius-sm); background: var(--color-info-soft); color: var(--color-info-strong); font-size: .82rem; }
+    .text-button { padding: 2px 0; border: 0; background: none; color: var(--color-secondary); cursor: pointer; font: inherit; font-size: .8rem; text-decoration: underline; }
+    .admin-dashboard { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr); gap: 12px; align-items: start; }
+    .admin-summary { grid-column: 1 / -1; }
+    .admin-summary .summary-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .admin-punch-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+    .wide-field { grid-column: span 2; }
+    .missing-label { color: var(--color-danger-strong); font-weight: 650; }
+    .admin-request { padding: 16px 0; }
+    .review-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-top: 10px; }
+    .approve { border-color: #a7dfbd; background: #e8f6ef; color: #116b48; }
+    .reject { border-color: #efb5b5; background: #fcecec; color: #a63737; }
+    .report-filters { align-items: end; }
+    .report-filters .btn { flex: 0 0 auto; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .detail-grid p { display: grid; gap: 2px; }
+    .detail-grid p > span { color: var(--color-text-secondary); font-size: .74rem; }
+    .detail-maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .detail-maps h3 { margin-bottom: 7px; font-size: .9rem; }
+    .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .weekday { padding: 6px; color: var(--color-text-secondary); font-size: .72rem; font-weight: 700; text-align: center; }
+    .calendar-day { display: grid; min-height: 66px; align-content: center; justify-items: center; gap: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-primary); cursor: pointer; }
+    .calendar-day small { font-size: .63rem; }
+    .calendar-day.present { border-color: #b8e3ce; background: #e8f6ef; color: #116b48; }
+    .calendar-day.late { border-color: #f1d6a9; background: #fff5e5; color: #85500b; }
+    .calendar-day.absent { border-color: #e8b4b4; background: #fcecec; color: #a63737; }
+    .calendar-legend { display: flex; gap: 16px; margin-top: 12px; color: var(--color-text-secondary); font-size: .75rem; }
+    .calendar-legend span { display: flex; align-items: center; gap: 5px; }
+    .calendar-legend i { width: 9px; height: 9px; border-radius: 50%; }
+    .calendar-legend .present { background: #16a36a; } .calendar-legend .late { background: #e9a23b; } .calendar-legend .absent { background: #dc5555; }
+    .form-error { color: var(--color-danger-strong); font-size: .82rem; }
+    @media (max-width: 900px) {
+      .teacher-dashboard, .request-layout, .admin-dashboard { grid-template-columns: minmax(0, 1fr); }
+      .punch-card, .month-summary, .admin-summary { grid-row: auto; grid-column: auto; }
+      .admin-summary .summary-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .request-layout > .card { min-width: 0; }
+    }
+    @media (max-width: 600px) {
+      .teacher-identity { align-items: flex-start; }
+      .identity-date { display: none; }
+      .punch-actions { flex-direction: column; }
+      .punch-times, .summary-metrics, .admin-summary .summary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-row { align-items: stretch; }
+      .filter-row label { flex-basis: calc(50% - 8px); }
+      .admin-punch-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wide-field { grid-column: 1 / -1; }
+      .review-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .review-controls .input { grid-column: 1 / -1; }
+      .detail-maps { grid-template-columns: minmax(0, 1fr); }
+      .calendar-day { min-height: 52px; }
+      .calendar-day small { font-size: .56rem; }
+      .attendance-table { min-width: 760px; }
+    }
+  

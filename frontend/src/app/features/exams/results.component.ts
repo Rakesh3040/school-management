@@ -8,20 +8,8 @@ import { BadgeComponent } from '../../shared/badge.component';
   selector: 'app-results',
   imports: [BadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <header class="page-head"><div><h1>Results</h1><p class="muted">Published marks and grades.</p></div></header>
-      @for (g of groups(); track g.name) {
-        <section class="card flush top">
-          <div class="head"><h2>{{ g.name }}</h2><span class="muted">{{ g.percent }}% overall</span></div>
-          <div class="table-wrap cardify"><table class="table"><thead><tr><th>Subject</th><th>Marks</th><th>Pass mark</th><th>Grade</th><th>Remarks</th></tr></thead>
-            <tbody>@for (m of g.items; track m.id) { <tr><td>{{ m.subjectName }}</td><td>{{ m.marksObtained }} / {{ m.maxMarks }}</td><td>{{ m.passMarks }}</td>
-              <td><app-badge [value]="m.grade" /></td><td>{{ m.remarks }}</td></tr> }</tbody></table></div>
-          <div class="cards-only list-cards">@for (m of g.items; track m.id) { <div class="r"><span>{{ m.subjectName }}</span><span><strong>{{ m.marksObtained }}</strong>/{{ m.maxMarks }} <app-badge [value]="m.grade" /></span></div> }</div>
-        </section>
-      } @empty { <p class="empty card">No results have been published yet.</p> }
-    </div>`,
-  styles: [`.top { margin-bottom: 16px; } .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; } .list-cards { padding: 0 14px 10px; } .r { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }`],
+  templateUrl: './results.component.html',
+  styleUrl: './results.component.css'
 })
 export class ResultsComponent {
   private api = inject(ApiService);

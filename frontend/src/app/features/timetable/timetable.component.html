@@ -1,0 +1,69 @@
+    <div class="page">
+      <header class="page-head">
+        <div><h1>Timetable</h1><p class="muted">{{ subtitle() }}</p></div>
+        @if (isAdmin()) { <button class="btn primary" (click)="openAdd()">Add period</button> }
+      </header>
+
+      @if (isAdmin()) {
+        <section class="card toolbar">
+          <select class="input filter" aria-label="Class" (change)="setClass($any($event.target).value)">
+            <option value="">Choose a class</option>
+            @for (c of classes(); track c.id) { <option [value]="c.id">Class {{ c.label }}</option> }
+          </select>
+          <select class="input filter" aria-label="Section" (change)="setSection($any($event.target).value)">
+            <option value="">Section</option>
+            @for (s of sectionsOfClass(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+          </select>
+          <select class="input filter" aria-label="Teacher" (change)="setTeacher($any($event.target).value)">
+            <option value="">…or view a teacher</option>
+            @for (t of teachers(); track t.id) { <option [value]="t.id">{{ t.label }}</option> }
+          </select>
+        </section>
+      }
+
+      @if (loading()) { <p class="empty">Loading…</p> }
+      @else if (entries().length === 0) { <p class="empty card">{{ isAdmin() ? 'Choose a class and section, or a teacher, to see the timetable.' : 'No periods scheduled yet.' }}</p> }
+      @else {
+        <div class="week">
+          @for (d of days; track d) {
+            <section class="card day" [class.today]="d === todayName">
+              <h3>{{ label(d) }}</h3>
+              @for (e of byDay()[d] ?? []; track e.id) {
+                <div class="slot">
+                  <span class="time">{{ hm(e.startTime) }}<small>{{ hm(e.endTime) }}</small></span>
+                  <span class="what"><strong>{{ e.subjectName }}</strong>
+                    <small class="muted">{{ showTeacher() ? e.teacherName : 'Class ' + e.className + '-' + e.sectionName }}{{ e.roomNumber ? ' · Room ' + e.roomNumber : '' }}</small></span>
+                  @if (isAdmin()) { <button class="btn sm danger" (click)="remove(e)" [attr.aria-label]="'Remove ' + e.subjectName">✕</button> }
+                </div>
+              } @empty { <p class="muted small">No periods</p> }
+            </section>
+          }
+        </div>
+      }
+    </div>
+
+    @if (adding()) {
+      <app-modal title="Add period" (closed)="adding.set(false)">
+        <form [formGroup]="form" (ngSubmit)="save()" id="tt-form" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="tc">Class</label><select id="tc" class="input" formControlName="classId">
+              <option [ngValue]="null">Select…</option>@for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }</select></div>
+            <div class="field"><label for="ts">Section</label><select id="ts" class="input" formControlName="sectionId">
+              <option [ngValue]="null">Select…</option>@for (s of formSections(); track s.id) { <option [ngValue]="s.id">{{ s.label }}</option> }</select></div>
+            <div class="field"><label for="tj">Subject</label><select id="tj" class="input" formControlName="subjectId">
+              <option [ngValue]="null">Select…</option>@for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.label }}</option> }</select></div>
+            <div class="field"><label for="tt">Teacher</label><select id="tt" class="input" formControlName="teacherId">
+              <option [ngValue]="null">Select…</option>@for (t of teachers(); track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }</select></div>
+            <div class="field"><label for="td">Day</label><select id="td" class="input" formControlName="dayOfWeek">@for (d of days; track d) { <option [value]="d">{{ label(d) }}</option> }</select></div>
+            <div class="field"><label for="tr">Room</label><input id="tr" class="input" formControlName="roomNumber" /></div>
+            <div class="field"><label for="t1">Starts</label><input id="t1" type="time" class="input" formControlName="startTime" /></div>
+            <div class="field"><label for="t2">Ends</label><input id="t2" type="time" class="input" formControlName="endTime" /></div>
+          </div>
+          <p class="muted small">A teacher or a class cannot have two overlapping periods.</p>
+        </form>
+        <ng-container footer>
+          <button class="btn" type="button" (click)="adding.set(false)">Cancel</button>
+          <button class="btn primary" type="submit" form="tt-form" [disabled]="form.invalid">Add period</button>
+        </ng-container>
+      </app-modal>
+    }

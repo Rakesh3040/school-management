@@ -1,0 +1,7 @@
+    .toolbar { margin-bottom: 14px; padding: 12px; } .dim { opacity: .65; }
+    .item { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 14px 16px; border-top: 1px solid var(--border); }
+    .item:first-of-type { border-top: 0; } .main { min-width: 0; display: grid; gap: 4px; } .desc { white-space: pre-line; }
+    .side { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .linkbtn { background: none; border: 0; color: var(--navy-2); text-decoration: underline; cursor: pointer; padding: 0; justify-self: start; }
+    @media (max-width: 700px) { .item { flex-direction: column; } .side { justify-content: flex-start; } }
+  

@@ -40,6 +40,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import com.schoolmanagement.tenant.TenantContext;
 
 /**
  * Creates a demo school on an empty database (app.seed.enabled=true).
@@ -87,7 +88,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!props.seed().enabled()) return;
+        if (!props.seed().enabled() || TenantContext.get() == null) return;
         Integer existing = jdbc.queryForObject("select count(*) from schools", Integer.class);
         if (existing != null && existing > 0) return;
         log.info("Seeding demo school ({} students)...", props.seed().students());

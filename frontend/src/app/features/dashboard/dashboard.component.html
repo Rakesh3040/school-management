@@ -1,0 +1,58 @@
+<div class="page dashboard-page">
+  <header class="page-head">
+    <div>
+      <h1>Welcome, {{ firstName() }}</h1>
+      <p class="muted">{{ today | date: 'EEEE, d MMMM y' }}@if (d()?.studentName && auth.role() === 'PARENT') { · showing {{ d()?.studentName }} }</p>
+    </div>
+    @if (d(); as dashboard) {
+      @if (dashboard.academicYear) {
+        <div class="academic-year"><span>Academic year</span><strong>{{ dashboard.academicYear }}</strong></div>
+      }
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="empty card" role="status">Loading your dashboard…</p>
+  } @else if (loadError(); as error) {
+    <section class="card dashboard-error" role="alert">
+      <p>{{ error }}</p>
+      <button class="btn" type="button" (click)="reload()">Try again</button>
+    </section>
+  } @else if (d(); as dashboard) {
+    @switch (auth.role()) {
+      @case ('ADMIN') {
+        <app-admin-dashboard
+          [dashboard]="dashboard"
+          [teacherAttendance]="adminTeacherAttendance()"
+          [teacherAttendanceError]="adminTeacherAttendanceError()"
+          [recentAdmissions]="adminRecentAdmissions()"
+          [recentActivities]="adminRecentActivities()"
+          [admissionsError]="adminAdmissionsError()"
+          [activityError]="adminActivityError()"
+          [admissionsPage]="adminAdmissionsPage()"
+          [admissionsTotalPages]="adminAdmissionsTotalPages()"
+          [activityPage]="adminActivityPage()"
+          [activityTotalPages]="adminActivityTotalPages()"
+          (admissionsPageChange)="changeAdmissionPage($event)"
+          (activityPageChange)="changeActivityPage($event)" />
+      }
+      @case ('TEACHER') {
+        <app-teacher-dashboard
+          [dashboard]="dashboard"
+          [profile]="teacherProfile()"
+          [scope]="teacherScope()"
+          [subjects]="teacherSubjectList()"
+          [studentCount]="teacherStudentCount()"
+          [activity]="teacherActivity()"
+          [scopeError]="teacherScopeError()"
+          [activityError]="teacherActivityError()" />
+      }
+      @case ('PARENT') {
+        <app-parent-dashboard [dashboard]="dashboard" />
+      }
+      @default {
+        <app-student-dashboard [dashboard]="dashboard" />
+      }
+    }
+  }
+</div>

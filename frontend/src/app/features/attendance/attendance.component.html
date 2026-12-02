@@ -1,0 +1,89 @@
+    <div class="page attendance-page">
+      <header class="page-head attendance-heading"><div><h1>Attendance</h1>
+        <p class="muted">{{ staff() ? 'Choose a class and date, then record each student’s attendance.' : 'Daily attendance and your monthly summary.' }}</p></div></header>
+
+      @if (staff()) {
+        <section class="card attendance-filters" aria-label="Attendance filters">
+          <div class="filter-field">
+            <label for="attendance-class">Class</label>
+            <select id="attendance-class" class="input" [value]="classId() ?? ''" (change)="setClass($any($event.target).value)">
+              <option value="">Choose a class</option>@for (c of classOptions(); track c.id) { <option [value]="c.id">Class {{ c.label }}</option> }
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="attendance-section">Section</label>
+            <select id="attendance-section" class="input" [value]="sectionId() ?? ''" [disabled]="!classId()" (change)="setSection($any($event.target).value)">
+              <option value="">Choose a section</option>@for (s of sectionOptions(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="attendance-date">Attendance date</label>
+            <input id="attendance-date" class="input" type="date" [value]="date()" [max]="today" (change)="setDate($any($event.target).value)" />
+          </div>
+        </section>
+
+        @if (rosterSummary().total > 0) {
+          <section class="attendance-card">
+            <div class="attendance-toolbar">
+              <div class="attendance-summary" aria-label="Attendance totals">
+                <span class="summary-item present"><strong>{{ counts().PRESENT }}</strong><span>Present</span></span>
+                <span class="summary-item absent"><strong>{{ counts().ABSENT }}</strong><span>Absent</span></span>
+                <span class="summary-item half-day"><strong>{{ counts().HALF_DAY }}</strong><span>Half day</span></span>
+                <span class="summary-item leave"><strong>{{ counts().LEAVE }}</strong><span>Leave</span></span>
+              </div>
+              <div class="attendance-actions">
+                <button class="btn" type="button" [disabled]="loading()" (click)="markAll()">All present</button>
+                <button class="btn primary save-btn" type="button" [disabled]="saving() || loading() || !hasChanges()" (click)="save()">{{ saving() ? 'Saving…' : 'Save attendance' }}</button>
+              </div>
+            </div>
+
+            <div class="roster-heading">
+              <div>
+                <h2>Student roster</h2>
+                <p class="muted small">{{ total() }} matching students · {{ rosterSummary().total }} in class</p>
+              </div>
+              <input class="input roster-search" type="search" aria-label="Search students" placeholder="Search by name or roll number" [value]="searchTerm()" (input)="setSearch($any($event.target).value)" />
+            </div>
+
+            <div class="student-list">
+              @for (r of visibleRows(); track r.studentId) {
+                <div class="student-row">
+                  <div class="student-info">
+                    <span class="student-roll">{{ r.rollNumber ?? '—' }}</span>
+                    <app-profile-photo resourcePath="/students" [recordId]="r.studentId" [hasPhoto]="r.hasPhoto" [name]="r.name" />
+                    <span class="student-name">{{ r.name }}</span>
+                    @if (isLegacyLate(r)) { <app-badge value="LATE" /> }
+                    @else if (isUnmarked(r)) { <app-badge value="UNMARKED" /> }
+                  </div>
+                  <div class="student-status" role="group" [attr.aria-label]="'Attendance for ' + r.name">
+                    @for (c of choices; track c.v) {
+                      <button type="button" class="status-btn" [class.active]="eff(r) === c.v" [class.present]="c.v === 'PRESENT'" [class.absent]="c.v === 'ABSENT'" [class.half-day]="c.v === 'HALF_DAY'" [class.leave]="c.v === 'LEAVE'" [attr.aria-pressed]="eff(r) === c.v" (click)="set(r, c.v)">{{ c.label }}</button>
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty roster-empty">{{ searchTerm() ? 'No students match your search.' : 'No active students in this section.' }}</p>
+              }
+            </div>
+            <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="totalPages()"
+              (pageChange)="setPage($event)" (sizeChange)="setSize($event)" />
+          </section>
+        } @else if (loading()) { <p class="empty card attendance-empty">Loading students…</p> }
+        @else { <p class="empty card attendance-empty">{{ classId() && sectionId() ? 'No active students in this section.' : 'Choose a class and section to view the student roster.' }}</p> }
+      } @else {
+        <section class="card attendance-month-filter"><label class="small muted" for="mo">Month</label>
+          <input id="mo" class="input" type="month" [value]="month()" [max]="today.slice(0, 7)" (change)="setMonth($any($event.target).value)" /></section>
+        @if (mine(); as m) {
+          <div class="grid c4">
+            <div class="card stat"><span class="label">Attendance</span><span class="value">{{ m.summary.total > m.summary.leave ? m.summary.percentage + '%' : '—' }}</span></div>
+            <div class="card stat"><span class="label">Present</span><span class="value">{{ m.summary.present }}</span></div>
+            <div class="card stat"><span class="label">Absent</span><span class="value">{{ m.summary.absent }}</span></div>
+            <div class="card stat"><span class="label">Late / half day / leave</span><span class="value">{{ m.summary.late }} / {{ m.summary.halfDay }} / {{ m.summary.leave }}</span></div>
+          </div>
+          <section class="card flush top">
+            @for (r of m.records; track r.date) { <div class="list-item pad"><span>{{ r.date | date: 'EEE, d MMM' }}</span><span>{{ r.remarks }} <app-badge [value]="r.status" /></span></div> }
+            @empty { <p class="empty">No attendance recorded for this month.</p> }
+          </section>
+        }
+      }
+    </div>

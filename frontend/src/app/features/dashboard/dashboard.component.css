@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dashboard-page {
+  width: 100%;
+  max-width: none;
+  padding: clamp(12px, 1.5vw, 22px);
+  padding-bottom: clamp(20px, 3vw, 40px);
+}
+
+.dashboard-page .page-head {
+  margin-bottom: 14px;
+}
+
+.academic-year {
+  display: grid;
+  gap: 1px;
+  min-width: 112px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: right;
+}
+
+.academic-year span {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+}
+
+.academic-year strong {
+  color: var(--color-primary);
+  font-size: 0.82rem;
+}
+
+.dashboard-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--danger);
+}
+
+@media (max-width: 767px) {
+  .dashboard-page {
+    padding: 12px 12px calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-page .page-head {
+    margin-bottom: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .academic-year {
+    display: none;
+  }
+
+  .dashboard-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

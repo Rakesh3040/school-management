@@ -1,0 +1,2 @@
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px; }
+.f { flex: 1 1 180px; width: auto; }

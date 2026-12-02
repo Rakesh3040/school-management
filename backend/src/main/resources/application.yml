@@ -3,7 +3,7 @@ spring:
     name: school-management-api
 
   datasource:
-    url: ${DB_URL:jdbc:mysql://192.168.2.5:3306/testingdata?useUnicode=yes&characterEncoding=UTF-8&CharSet=utf8mb4}
+    url: ${MASTER_DB_URL:${DB_URL:jdbc:mysql://192.168.2.5:3306/school_master?useUnicode=yes&characterEncoding=UTF-8&CharSet=utf8mb4}}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:Info-123}
     hikari:
@@ -14,7 +14,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     properties:
       hibernate:
         jdbc:
@@ -42,6 +42,14 @@ server:
   forward-headers-strategy: framework
 
 app:
+  tenant:
+    db-host: ${TENANT_DB_HOST:192.168.2.5}
+    db-port: ${TENANT_DB_PORT:3306}
+    db-username: ${TENANT_DB_USERNAME:${DB_USERNAME:root}}
+    db-password: ${TENANT_DB_PASSWORD:${DB_PASSWORD:Info-123}}
+    template-database: ${TENANT_TEMPLATE_DATABASE:testingdata}
+    url-parameters: ${TENANT_DB_PARAMS:useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8&characterSetResults=utf8mb4}
+    application-logo-url: ${APPLICATION_LOGO_URL:/assets/application-logo.svg}
   maps:
     google-maps-api-key: ${GOOGLE_MAPS_API_KEY:}
   jwt:
@@ -80,4 +88,4 @@ springdoc:
 
 logging:
   pattern:
-    level: "%5p [%X{correlationId:-}]"
+    level: "%5p [tenant=%X{tenant:-}] [user=%X{user:-}] [correlationId=%X{correlationId:-}]"

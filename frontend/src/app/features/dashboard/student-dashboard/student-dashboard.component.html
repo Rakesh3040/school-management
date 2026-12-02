@@ -1,0 +1,27 @@
+@if (dashboard().studentProfile; as student) {
+  <section class="card profile-summary">
+    <app-profile-photo resourcePath="/students" [recordId]="student.id" [hasPhoto]="student.hasPhoto" [name]="student.name" [diameter]="64" />
+    <div><h2>{{ student.name }}</h2><p class="muted">Admission {{ student.admissionNumber }} · {{ student.className ?? 'Class unassigned' }}{{ student.sectionName ? ' · ' + student.sectionName : '' }}</p>
+      <p class="small muted">My student profile</p></div>
+  </section>
+}
+<div class="grid c4">
+  <a class="card stat link" routerLink="/attendance"><app-icon class="stat-icon teal" name="chart" [size]="20" /><span class="label">Attendance this month</span><span class="value">{{ dashboard().attendancePercent === null ? '—' : dashboard().attendancePercent + '%' }}</span></a>
+  <a class="card stat link" routerLink="/assignments"><app-icon class="stat-icon blue" name="book" [size]="20" /><span class="label">Assignments pending</span><span class="value">{{ dashboard().pendingAssignments.length }}</span></a>
+  <div class="card stat"><app-icon class="stat-icon violet" name="award" [size]="20" /><span class="label">Next exam</span><span class="value small-value">{{ dashboard().upcomingExams[0] ? dashboard().upcomingExams[0].subjectName : '—' }}</span><span class="hint">{{ dashboard().upcomingExams[0] ? (dashboard().upcomingExams[0].examDate | date: 'd MMM') : 'Nothing scheduled' }}</span></div>
+  <a class="card stat link" routerLink="/fees"><app-icon class="stat-icon amber" name="wallet" [size]="20" /><span class="label">Fees pending</span><span class="value">{{ inr(dashboard().pendingFees) }}</span></a>
+</div>
+<div class="grid c2 gap-top">
+  <section class="card"><div class="card-title"><h2>Today's timetable</h2><a routerLink="/timetable" class="small">Full week</a></div>
+    <div class="list">@for (t of timetableItems(); track t.id) { <div class="list-item"><span><strong>{{ hm(t.startTime) }}</strong> &nbsp;{{ t.subjectName }}</span><span class="muted small">{{ t.teacherName }}</span></div> } @empty { <p class="muted">No classes today.</p> }</div>
+    @if (timetablePageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="timetablePage() === 0" (click)="changeTimetablePage(-1)">Previous</button><span class="muted small">{{ timetablePage() + 1 }} / {{ timetablePageCount() }}</span><button class="btn sm" [disabled]="timetablePage() >= timetablePageCount() - 1" (click)="changeTimetablePage(1)">Next</button></div> }</section>
+  <section class="card"><div class="card-title"><h2>Due soon</h2><a routerLink="/assignments" class="small">All</a></div>
+    <div class="list">@for (a of assignmentItems(); track a.id) { <div class="list-item"><span>{{ a.title }}<br /><small class="muted">{{ a.subject }}</small></span><span class="muted small">{{ a.dueDate | date: 'd MMM' }}</span></div> } @empty { <p class="muted">You are all caught up.</p> }</div>
+    @if (assignmentPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="assignmentPage() === 0" (click)="changeAssignmentPage(-1)">Previous</button><span class="muted small">{{ assignmentPage() + 1 }} / {{ assignmentPageCount() }}</span><button class="btn sm" [disabled]="assignmentPage() >= assignmentPageCount() - 1" (click)="changeAssignmentPage(1)">Next</button></div> }</section>
+  <section class="card"><div class="card-title"><h2>Recent marks</h2><a routerLink="/results" class="small">All results</a></div>
+    <div class="list">@for (m of marksItems(); track m.id) { <div class="list-item"><span>{{ m.subjectName }}<br /><small class="muted">{{ m.examName }}</small></span><span><strong>{{ m.marksObtained }}</strong>/{{ m.maxMarks }} <app-badge [value]="m.grade" /></span></div> } @empty { <p class="muted">No published results yet.</p> }</div>
+    @if (marksPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="marksPage() === 0" (click)="changeMarksPage(-1)">Previous</button><span class="muted small">{{ marksPage() + 1 }} / {{ marksPageCount() }}</span><button class="btn sm" [disabled]="marksPage() >= marksPageCount() - 1" (click)="changeMarksPage(1)">Next</button></div> }</section>
+  <section class="card"><div class="card-title"><h2>Upcoming events</h2><a routerLink="/events" class="small">All</a></div>
+    <div class="list">@for (e of eventItems(); track e.id) { <div class="list-item"><span>{{ e.title }}<br /><small class="muted">{{ e.location }}</small></span><span class="muted small">{{ e.eventDate | date: 'd MMM' }}</span></div> } @empty { <p class="muted">No upcoming events.</p> }</div>
+    @if (eventPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="eventPage() === 0" (click)="changeEventPage(-1)">Previous</button><span class="muted small">{{ eventPage() + 1 }} / {{ eventPageCount() }}</span><button class="btn sm" [disabled]="eventPage() >= eventPageCount() - 1" (click)="changeEventPage(1)">Next</button></div> }</section>
+</div>

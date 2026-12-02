@@ -1,0 +1,16 @@
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.panel { width: min(440px, 100%); background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 34px 32px; box-shadow: 0 18px 48px rgba(30,58,95,.10); }
+.brand { display: grid; gap: 8px; justify-items: center; text-align: center; margin-bottom: 26px; }
+.brand h1 { font-size: 1.45rem; }
+.brand p { max-width: 290px; }
+.tenant-app-logo,
+.tenant-org-logo { width: 44px; height: 44px; object-fit: contain; }
+.block { width: 100%; }
+.link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--navy-2); cursor: pointer; text-decoration: none; font-weight: 550; }
+.link:hover { text-decoration: underline; }
+.roles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.chip { border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 14px; cursor: pointer; color: var(--navy); transition: background .16s ease, border-color .16s ease; }
+.chip:hover { background: #F8FAFC; }
+.chip.on { background: var(--navy-soft); border-color: #B7CBE0; font-weight: 600; }
+.small { text-align: center; margin-top: 10px; }
+@media (max-width: 520px) { .login { padding: 16px; } .panel { border-radius: 16px; padding: 28px 22px; } }

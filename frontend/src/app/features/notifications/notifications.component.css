@@ -1,0 +1,5 @@
+.n { display: flex; width: 100%; justify-content: space-between; gap: 16px; text-align: left; padding: 14px 16px; border: 0; border-top: 1px solid var(--border); background: #fff; cursor: pointer; }
+.n:first-of-type { border-top: 0; }
+.n.unread { background: var(--navy-soft); }
+.t { display: grid; gap: 2px; }
+.m { display: grid; gap: 4px; justify-items: end; white-space: nowrap; }

@@ -1,0 +1,9 @@
+
+    .teacher-title { display: flex; align-items: center; gap: 16px; }
+    .teacher-title p { margin-top: 5px; }
+    .profile-fields { display: grid; grid-template-columns: minmax(120px, .7fr) 1.3fr; gap: 10px 16px; margin: 0; }
+    .profile-fields dt { color: var(--text-2); }
+    .profile-fields dd { margin: 0; overflow-wrap: anywhere; }
+    .error-state { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--danger); }
+    @media (max-width: 520px) { .teacher-title { align-items: flex-start; } .error-state { align-items: flex-start; flex-direction: column; } }
+  

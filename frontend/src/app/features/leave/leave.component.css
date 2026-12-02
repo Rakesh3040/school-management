@@ -1,0 +1,2 @@
+.mb { margin-bottom: 14px; } .item { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--border); } .item:first-of-type { border-top: 0; }
+    .main { display: grid; gap: 3px; } .side { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; } @media (max-width: 700px) { .item { flex-direction: column; } }

@@ -3,7 +3,7 @@ services:
   db:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: school_mgmt
+      MYSQL_DATABASE: school_master
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes: [dbdata:/var/lib/mysql]
@@ -17,9 +17,14 @@ services:
     depends_on:
       db: { condition: service_healthy }
     environment:
-      DB_URL: jdbc:mysql://db:3306/school_mgmt?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      MASTER_DB_URL: jdbc:mysql://db:3306/school_master?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD:-root}
+      TENANT_DB_HOST: db
+      TENANT_DB_PORT: 3306
+      TENANT_DB_USERNAME: root
+      TENANT_DB_PASSWORD: ${DB_PASSWORD:-root}
+      TENANT_TEMPLATE_DATABASE: school_master
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random string of 64+ characters}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       SEED_STUDENTS: ${SEED_STUDENTS:-300}

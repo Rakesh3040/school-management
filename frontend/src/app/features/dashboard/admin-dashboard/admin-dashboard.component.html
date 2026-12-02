@@ -1,0 +1,53 @@
+<a class="card admin-teacher-attendance" routerLink="/teacher-attendance">
+  <span class="attendance-summary-title"><app-icon class="stat-icon teal" name="check" [size]="19" /> Teacher attendance <span class="muted small">Today</span></span>
+  @if (teacherAttendance(); as attendance) {
+    <span class="attendance-summary-metrics">
+      <span><strong>{{ attendance.present + attendance.late }}</strong><small>Present</small></span>
+      <span><strong>{{ attendance.absent }}</strong><small>Absent</small></span>
+      <span><strong>{{ attendance.missingOut }}</strong><small>Missing OUT</small></span>
+      <span><strong>{{ attendance.pendingCorrections }}</strong><small>Requests pending</small></span>
+    </span>
+  } @else {
+    <span class="muted small">{{ teacherAttendanceError() ?? 'Open teacher attendance management' }}</span>
+  }
+  <span class="attendance-summary-action">Manage attendance →</span>
+</a>
+
+<div class="grid dashboard-stats">
+  <div class="card stat"><app-icon class="stat-icon blue" name="users" [size]="20" /><span class="label">Total students</span><span class="value">{{ dashboard().totalStudents | number }}</span><span class="hint">Enrolled learners</span></div>
+  <div class="card stat"><app-icon class="stat-icon violet" name="briefcase" [size]="20" /><span class="label">Total teachers</span><span class="value">{{ dashboard().totalTeachers | number }}</span><span class="hint">Teaching staff</span></div>
+  <div class="card stat"><app-icon class="stat-icon amber" name="heart" [size]="20" /><span class="label">Total parents</span><span class="value">{{ dashboard().totalParents | number }}</span><span class="hint">Connected families</span></div>
+  <div class="card stat"><app-icon class="stat-icon teal" name="grid" [size]="20" /><span class="label">Total classes</span><span class="value">{{ dashboard().totalClasses | number }}</span><span class="hint">Active class groups</span></div>
+  <div class="card stat"><app-icon class="stat-icon teal" name="sun" [size]="20" /><span class="label">Student attendance today</span>
+    <span class="value">{{ dashboard().attendanceTodayPercent === null ? '—' : dashboard().attendanceTodayPercent + '%' }}</span>
+    <span class="hint">{{ dashboard().attendanceTodayPercent === null ? 'Not marked yet' : 'Present, late and half days' }}</span></div>
+  <div class="card stat"><app-icon class="stat-icon amber" name="wallet" [size]="20" /><span class="label">Fees pending</span><span class="value">{{ inr(dashboard().feeCollection.pending) }}</span><span class="hint">of {{ inr(dashboard().feeCollection.billed) }} billed</span></div>
+  <a class="card stat link" routerLink="/leave"><app-icon class="stat-icon blue" name="calendar" [size]="20" /><span class="label">Leave requests waiting</span><span class="value">{{ dashboard().pendingLeaves }}</span><span class="hint">Review</span></a>
+  <div class="card stat"><app-icon class="stat-icon violet" name="clipboard" [size]="20" /><span class="label">Assignments submitted (30 days)</span><span class="value">{{ dashboard().assignmentCompletion?.submitted ?? 0 | number }}</span></div>
+</div>
+
+<div class="grid dashboard-main">
+  <section class="card"><div class="card-title"><h2>Attendance, last 7 days</h2></div>
+    <app-line-chart [data]="trend()" label="Attendance trend" /></section>
+  <section class="card"><div class="card-title"><h2>Recent announcements</h2><a routerLink="/announcements" class="small">All</a></div>
+    <div class="list">@for (a of announcementItems(); track a.id) { <div class="list-item"><span><strong>{{ a.title }}</strong>@if (a.description) { <small class="muted">{{ a.description }}</small> }</span><span class="muted small">{{ a.startDate | date: 'd MMM' }}</span></div> } @empty { <p class="muted">No announcements yet.</p> }</div>
+    @if (announcementPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="announcementPage() === 0" (click)="changeAnnouncementPage(-1)">Previous</button><span class="muted small">{{ announcementPage() + 1 }} / {{ announcementPageCount() }}</span><button class="btn sm" [disabled]="announcementPage() >= announcementPageCount() - 1" (click)="changeAnnouncementPage(1)">Next</button></div> }</section>
+</div>
+
+<div class="grid dashboard-two">
+  <section class="card"><div class="card-title"><h2>Students per class</h2></div><app-bar-chart [data]="distribution()" label="Students per class" /></section>
+  <section class="card"><div class="card-title"><h2>Upcoming exams</h2><a routerLink="/exams" class="small">All</a></div>
+    <div class="list">@for (e of examItems(); track e.id) { <div class="list-item"><span><strong>{{ e.subjectName }}</strong><small class="muted">{{ e.examName }} · Class {{ e.className }}{{ e.sectionName ? ' · ' + e.sectionName : '' }}</small></span><span class="muted small">{{ e.examDate | date: 'd MMM' }}</span></div> } @empty { <p class="muted">No exams scheduled.</p> }</div>
+    @if (examPageCount() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="examPage() === 0" (click)="changeExamPage(-1)">Previous</button><span class="muted small">{{ examPage() + 1 }} / {{ examPageCount() }}</span><button class="btn sm" [disabled]="examPage() >= examPageCount() - 1" (click)="changeExamPage(1)">Next</button></div> }</section>
+</div>
+
+<div class="grid dashboard-two">
+  <section class="card"><div class="card-title"><h2>Recent admissions</h2><a routerLink="/students" class="small">All students</a></div>
+    <div class="list">@for (s of recentAdmissions(); track s.id) { <a class="list-item list-link" [routerLink]="['/students', s.id]"><span><strong>{{ s.name }}</strong><small class="muted">{{ s.admissionNumber }} · {{ s.className ?? 'Unassigned' }}</small></span><span class="muted small">{{ s.admissionDate ? (s.admissionDate | date: 'd MMM') : '' }}</span></a> }
+      @empty { <p class="muted">{{ admissionsError() ?? 'No recent admissions.' }}</p> }</div>
+    @if (admissionsTotalPages() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="admissionsPage() === 0" (click)="changeAdmissionPage(-1)">Previous</button><span class="muted small">{{ admissionsPage() + 1 }} / {{ admissionsTotalPages() }}</span><button class="btn sm" [disabled]="admissionsPage() >= admissionsTotalPages() - 1" (click)="changeAdmissionPage(1)">Next</button></div> }</section>
+  <section class="card"><div class="card-title"><h2>Recent activity</h2><a routerLink="/audit-logs" class="small">Audit log</a></div>
+    <div class="list">@for (a of recentActivities(); track a.id) { <div class="list-item"><span>{{ a.action }} · {{ a.entityType }} #{{ a.entityId }}<br /><small class="muted">User {{ a.userId }}</small></span><span class="muted small">{{ a.createdAt | date: 'd MMM, h:mm a' }}</span></div> }
+      @empty { <p class="muted">{{ activityError() ?? 'No recent activity.' }}</p> }</div>
+    @if (activityTotalPages() > 1) { <div class="dashboard-pager"><button class="btn sm" [disabled]="activityPage() === 0" (click)="changeActivityPage(-1)">Previous</button><span class="muted small">{{ activityPage() + 1 }} / {{ activityTotalPages() }}</span><button class="btn sm" [disabled]="activityPage() >= activityTotalPages() - 1" (click)="changeActivityPage(1)">Next</button></div> }</section>
+</div>

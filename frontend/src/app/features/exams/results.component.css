@@ -1,0 +1,1 @@
+.top { margin-bottom: 16px; } .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; } .list-cards { padding: 0 14px 10px; } .r { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }

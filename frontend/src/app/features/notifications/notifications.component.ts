@@ -9,25 +9,8 @@ import { PagerComponent } from '../../shared/pager.component';
   selector: 'app-notifications',
   imports: [DatePipe, BadgeComponent, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <header class="page-head"><div><h1>Notifications</h1></div>
-        <div class="row"><label class="check"><input type="checkbox" [checked]="unreadOnly()" (change)="toggle($any($event.target).checked)" /> Unread only</label>
-          <button class="btn" (click)="readAll()">Mark all as read</button></div></header>
-      <section class="card flush">
-        @for (n of rows(); track n.id) {
-          <button class="n" [class.unread]="!n.read" (click)="read(n)">
-            <span class="t"><strong>{{ n.title }}</strong><span>{{ n.message }}</span></span>
-            <span class="m"><app-badge [value]="n.type" /><small class="muted">{{ n.createdAt | date: 'd MMM, h:mm a' }}</small></span>
-          </button>
-        } @empty { <p class="empty">{{ unreadOnly() ? 'You have no unread notifications.' : 'No notifications yet.' }}</p> }
-        <app-pager [page]="page()" [size]="size()" [total]="total()" [totalPages]="pages()" (pageChange)="page.set($event); load()" (sizeChange)="size.set($event); page.set(0); load()" />
-      </section>
-    </div>`,
-  styles: [`
-    .n { display: flex; width: 100%; justify-content: space-between; gap: 16px; text-align: left; padding: 14px 16px; border: 0; border-top: 1px solid var(--border); background: #fff; cursor: pointer; }
-    .n:first-of-type { border-top: 0; } .n.unread { background: var(--navy-soft); } .t { display: grid; gap: 2px; } .m { display: grid; gap: 4px; justify-items: end; white-space: nowrap; }
-  `],
+  templateUrl: './notifications.component.html',
+  styleUrl: './notifications.component.css',
 })
 export class NotificationsComponent {
   private api = inject(ApiService);
