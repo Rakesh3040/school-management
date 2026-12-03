@@ -93,7 +93,7 @@ public class TenantProvisioningService {
         try {
             Flyway.configure()
                     .dataSource(dataSource)
-                    .locations("classpath:db/migration/tenant")
+                    .locations("classpath:db/tenant-migration")
                     .baselineOnMigrate(true)
                     .baselineVersion("0")
                     .load()
