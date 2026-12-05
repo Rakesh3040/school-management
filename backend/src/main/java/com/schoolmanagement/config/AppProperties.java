@@ -10,7 +10,7 @@ public record AppProperties(Jwt jwt, Cors cors, Security security, Pagination pa
     public record Security(int maxFailedLogins, int lockoutMinutes) {}
     public record Pagination(int defaultSize, int maxSize) {}
     public record Attendance(int editWindowDays) {}
-    public record Seed(boolean enabled, int students) {}
+    public record Seed(boolean enabled, int students, String tenantDomain) {}
     public record Tenant(String dbHost, int dbPort, String dbUsername, String dbPassword,
                          String templateDatabase, String urlParameters, String applicationLogoUrl) {}
 }

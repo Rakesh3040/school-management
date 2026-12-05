@@ -69,6 +69,7 @@ app:
   seed:
     enabled: ${SEED_DEMO_DATA:true}
     students: ${SEED_STUDENTS:300}
+    tenant-domain: ${SEED_TENANT_DOMAIN:}
 
 management:
   endpoints:

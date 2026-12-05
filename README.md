@@ -21,9 +21,19 @@ cd backend && mvn spring-boot:run          # http://localhost:8080  (Swagger: /s
 cd frontend && npm install && npm start    # http://localhost:4200  (proxies /api to :8080)
 ```
 
-On an empty database the API creates a demo school (300 students, 12 teachers, classes 6–10, timetable, 20 days of
-attendance, exams with published marks, assignments, fees, announcements, events).
-Set `SEED_DEMO_DATA=false` for real use (then create the first school + admin by SQL/your own seeder).
+**Local tenant demo data**
+For local MySQL, configure `DB_USERNAME` and `DB_PASSWORD`, ensure the local master database has a
+`schoola.com` tenant row pointing to the migrated `schoola_local` database, then start the API with:
+```bash
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local
+```
+The `local` profile connects to `localhost` and seeds 20 students, 12 teachers, 18 parents, 10 exams,
+10 fee structures, invoices, classes, subjects, attendance, assignments, and related demo records if
+`schoola_local` has not already been seeded. Demo logins are listed below.
+
+For other profiles, the demo seeder runs only when a tenant context is active and
+`SEED_DEMO_DATA` is enabled. Set `SEED_DEMO_DATA=false` for real use (then create the first school
+and admin by SQL/your own seeder).
 
 | Role | Username | Password |
 |---|---|---|

@@ -17,6 +17,7 @@ import com.schoolmanagement.teacher.Teacher;
 import com.schoolmanagement.teacher.TeacherRepository;
 import com.schoolmanagement.teacher.TeacherSubject;
 import com.schoolmanagement.teacher.TeacherSubjectRepository;
+import com.schoolmanagement.tenant.TenantResolver;
 import com.schoolmanagement.timetable.Timetable;
 import com.schoolmanagement.timetable.TimetableRepository;
 import com.schoolmanagement.user.Role;
@@ -74,26 +75,39 @@ public class DataSeeder implements CommandLineRunner {
     private final StudentParentRepository links;
     private final AssignmentRepository assignments;
     private final GradeService grades;
+    private final TenantResolver tenantResolver;
 
     public DataSeeder(AppProperties props, JdbcTemplate jdbc, TransactionTemplate tx, PasswordEncoder encoder, UserRepository users,
                       AcademicYearRepository years, SchoolClassRepository classes, SectionRepository sections, SubjectRepository subjects,
                       TeacherRepository teachers, TeacherSubjectRepository mappings, TimetableRepository timetable,
                       ParentRepository parents, StudentRepository students, StudentParentRepository links,
-                      AssignmentRepository assignments, GradeService grades) {
+                      AssignmentRepository assignments, GradeService grades, TenantResolver tenantResolver) {
         this.props = props; this.jdbc = jdbc; this.tx = tx; this.encoder = encoder; this.users = users; this.years = years;
         this.classes = classes; this.sections = sections; this.subjects = subjects; this.teachers = teachers; this.mappings = mappings;
         this.timetable = timetable; this.parents = parents; this.students = students; this.links = links;
-        this.assignments = assignments; this.grades = grades;
+        this.assignments = assignments; this.grades = grades; this.tenantResolver = tenantResolver;
     }
 
     @Override
     public void run(String... args) {
-        if (!props.seed().enabled() || TenantContext.get() == null) return;
-        Integer existing = jdbc.queryForObject("select count(*) from schools", Integer.class);
-        if (existing != null && existing > 0) return;
-        log.info("Seeding demo school ({} students)...", props.seed().students());
-        tx.executeWithoutResult(s -> seed());
-        log.info("Demo data ready. Login: admin / Admin@123");
+        if (!props.seed().enabled()) return;
+        boolean setTenantContext = TenantContext.get() == null;
+        if (setTenantContext) {
+            String domain = props.seed().tenantDomain();
+            if (domain == null || domain.isBlank()) return;
+            TenantContext.set(tenantResolver.resolve(domain));
+        }
+        try {
+            Integer existing = jdbc.queryForObject(
+                    "select count(*) from students where admission_number = 'ADM1001'", Integer.class);
+            if (existing != null && existing > 0) return;
+            log.info("Seeding demo school ({} students) for tenant {}...",
+                    props.seed().students(), TenantContext.domainName());
+            tx.executeWithoutResult(s -> seed());
+            log.info("Demo data ready. Login: admin / Admin@123");
+        } finally {
+            if (setTenantContext) TenantContext.clear();
+        }
     }
 
     private void seed() {
@@ -102,17 +116,24 @@ public class DataSeeder implements CommandLineRunner {
         LocalDate today = LocalDate.now();
 
         // ---- school + admin
-        var kh = new GeneratedKeyHolder();
-        jdbc.update(con -> {
-            PreparedStatement ps = con.prepareStatement("insert into schools (code, name, address, created_at, updated_at) values (?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, "DEMO"); ps.setString(2, "Greenfield Public School"); ps.setString(3, "12 Park Avenue, Pune");
-            ps.setTimestamp(4, Timestamp.valueOf(now)); ps.setTimestamp(5, Timestamp.valueOf(now));
-            return ps;
-        }, kh);
-        Long sid = kh.getKey().longValue();
+        List<Long> existingSchools = jdbc.queryForList(
+                "select id from schools where code in ('LOCAL_DEV', 'DEMO') order by case code when 'LOCAL_DEV' then 0 else 1 end limit 1",
+                Long.class);
+        Long sid;
+        if (existingSchools.isEmpty()) {
+            var kh = new GeneratedKeyHolder();
+            jdbc.update(con -> {
+                PreparedStatement ps = con.prepareStatement("insert into schools (code, name, address, created_at, updated_at) values (?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS);
+                ps.setString(1, "DEMO"); ps.setString(2, "Greenfield Public School"); ps.setString(3, "12 Park Avenue, Pune");
+                ps.setTimestamp(4, Timestamp.valueOf(now)); ps.setTimestamp(5, Timestamp.valueOf(now));
+                return ps;
+            }, kh);
+            sid = kh.getKey().longValue();
+        } else {
+            sid = existingSchools.get(0);
+        }
         String defaultHash = encoder.encode("Welcome@123");   // one hash for all demo accounts (demo data only)
-        User admin = newUser(sid, "admin", "School Administrator", Role.ADMIN, null, encoder.encode("Admin@123"));
-        users.save(admin);
+        User admin = saveUser(sid, "admin", "School Administrator", Role.ADMIN, null, encoder.encode("Admin@123"));
 
         // ---- academic structure
         AcademicYear ay = new AcademicYear();
@@ -138,7 +159,7 @@ public class DataSeeder implements CommandLineRunner {
             t.setJoiningDate(today.minusYears(1 + i % 6));
             t = teachers.save(t);
             teacherList.add(t);
-            users.save(newUser(sid, t.getEmployeeCode().toLowerCase(), t.getFirstName() + " " + t.getLastName(), Role.TEACHER, t.getId(), defaultHash));
+            saveUser(sid, t.getEmployeeCode().toLowerCase(), t.getFirstName() + " " + t.getLastName(), Role.TEACHER, t.getId(), defaultHash);
         }
 
         // ---- classes 6..10, sections A/B
@@ -199,7 +220,7 @@ public class DataSeeder implements CommandLineRunner {
                 parent.setEmail("parent" + (1001 + i) + "@mail.test"); parent.setPhone("97" + String.format("%08d", 20000000 + i));
                 parent.setOccupation("Engineer");
                 parent = parents.save(parent);
-                users.save(newUser(sid, parent.getParentCode().toLowerCase(), parent.getFirstName() + " " + parent.getLastName(), Role.PARENT, parent.getId(), defaultHash));
+                saveUser(sid, parent.getParentCode().toLowerCase(), parent.getFirstName() + " " + parent.getLastName(), Role.PARENT, parent.getId(), defaultHash);
             }
             lastParent = parent;
 
@@ -212,7 +233,7 @@ public class DataSeeder implements CommandLineRunner {
             st.setCity("Pune"); st.setState("Maharashtra"); st.setPostalCode("411001");
             st = students.save(st);
             studentList.add(st);
-            users.save(newUser(sid, st.getAdmissionNumber().toLowerCase(), st.fullName(), Role.STUDENT, st.getId(), defaultHash));
+            saveUser(sid, st.getAdmissionNumber().toLowerCase(), st.fullName(), Role.STUDENT, st.getId(), defaultHash);
             links.save(new StudentParent(st.getId(), parent.getId(), i % 2 == 0 ? "FATHER" : "MOTHER"));
         }
 
@@ -236,19 +257,28 @@ public class DataSeeder implements CommandLineRunner {
         }
         batch("insert into attendance (school_id, student_id, class_id, section_id, attendance_date, status, marked_by, created_at, updated_at) values (?,?,?,?,?,?,?,?,?)", att);
 
-        // ---- exams: one finished (published marks) and one upcoming
-        Long pastExam = exam(sid, ay.getId(), "Unit Test 1", today.minusDays(40), today.minusDays(35));
-        Long nextExam = exam(sid, ay.getId(), "First Term Examination", today.plusDays(10), today.plusDays(16));
+        // ---- exams: five completed and five upcoming
         List<Object[]> markRows = new ArrayList<>();
-        for (SchoolClass sc : classList) {
-            for (int sj = 0; sj < subjectList.size(); sj++) {
-                Long pastSchedule = schedule(sid, pastExam, sc.getId(), subjectList.get(sj).getId(), today.minusDays(40 - sj), 50, 18);
-                schedule(sid, nextExam, sc.getId(), subjectList.get(sj).getId(), today.plusDays(10 + sj), 100, 35);
-                for (Student st : studentList) {
-                    if (!st.getClassId().equals(sc.getId())) continue;
-                    int marks = 20 + rnd.nextInt(31);
-                    String grade = grades.gradeFor(sid, BigDecimal.valueOf(marks * 2));
-                    markRows.add(new Object[]{sid, pastSchedule, st.getId(), BigDecimal.valueOf(marks), grade, "PUBLISHED", admin.getId(), ts, ts});
+        for (int examIndex = 0; examIndex < 10; examIndex++) {
+            boolean completed = examIndex < 5;
+            LocalDate examStart = completed
+                    ? today.minusDays(40 + (examIndex * 30L))
+                    : today.plusDays(10 + ((examIndex - 5) * 30L));
+            String examName = completed
+                    ? "Unit Test " + (examIndex + 1)
+                    : "Term Examination " + (examIndex - 4);
+            Long examId = exam(sid, ay.getId(), examName, examStart, examStart.plusDays(5));
+            for (SchoolClass sc : classList) {
+                for (int sj = 0; sj < subjectList.size(); sj++) {
+                    Long scheduleId = schedule(sid, examId, sc.getId(), subjectList.get(sj).getId(),
+                            examStart.plusDays(sj), 100, 35);
+                    if (!completed) continue;
+                    for (Student st : studentList) {
+                        if (!st.getClassId().equals(sc.getId())) continue;
+                        int marks = 20 + rnd.nextInt(31);
+                        String grade = grades.gradeFor(sid, BigDecimal.valueOf(marks * 2));
+                        markRows.add(new Object[]{sid, scheduleId, st.getId(), BigDecimal.valueOf(marks), grade, "PUBLISHED", admin.getId(), ts, ts});
+                    }
                 }
             }
         }
@@ -274,10 +304,14 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
 
-        // ---- fees: structure per class, invoices for everyone, about half paid in full / a quarter partly
+        // ---- fees: two structures per class, invoices for everyone, about half paid in full / a quarter partly
         for (SchoolClass sc : classList) {
-            jdbc.update("insert into fee_structures (school_id, academic_year_id, class_id, name, amount, due_date, created_at, updated_at) values (?,?,?,?,?,?,?,?)",
-                    sid, ay.getId(), sc.getId(), "Tuition fee - Term 1", BigDecimal.valueOf(5000 + Integer.parseInt(sc.getName()) * 250), today.plusDays(15), ts, ts);
+            for (int term = 1; term <= 2; term++) {
+                jdbc.update("insert into fee_structures (school_id, academic_year_id, class_id, name, amount, due_date, created_at, updated_at) values (?,?,?,?,?,?,?,?)",
+                        sid, ay.getId(), sc.getId(), "Tuition fee - Term " + term,
+                        BigDecimal.valueOf(5000 + Integer.parseInt(sc.getName()) * 250 + (term - 1) * 1500),
+                        today.plusDays(15 + (term - 1) * 90), ts, ts);
+            }
         }
         jdbc.update("""
                 insert into fee_invoices (school_id, invoice_number, student_id, fee_structure_id, description, amount, paid_amount, due_date, status, created_at, updated_at)
@@ -333,9 +367,10 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private User newUser(Long sid, String username, String fullName, Role role, Long profileId, String hash) {
-        User u = new User();
+    private User saveUser(Long sid, String username, String fullName, Role role, Long profileId, String hash) {
+        User u = users.findByUsername(username).orElseGet(User::new);
         u.setSchoolId(sid); u.setUsername(username); u.setFullName(fullName); u.setRole(role); u.setProfileId(profileId); u.setPasswordHash(hash);
-        return u;
+        u.setStatus("ACTIVE"); u.setFailedAttempts(0); u.setLockedUntil(null);
+        return users.save(u);
     }
 }

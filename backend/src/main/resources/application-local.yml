@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${MASTER_DB_URL:jdbc:mysql://localhost:3306/school_master?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+
+app:
+  tenant:
+    db-host: ${TENANT_DB_HOST:localhost}
+    template-database: ${TENANT_TEMPLATE_DATABASE:school_master}
+  seed:
+    students: ${SEED_STUDENTS:20}
+    tenant-domain: ${SEED_TENANT_DOMAIN:schoola.com}
